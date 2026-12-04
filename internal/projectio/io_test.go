@@ -87,3 +87,30 @@ func TestExpandedLimits(t *testing.T) {
 		t.Fatal("accepted excess outputs")
 	}
 }
+
+func TestV02LicenseImport(t *testing.T) {
+	files := []converter.File{{Name: "p/main.go", Content: "package p"}, {Name: "p/LICENSE.md", Content: "original license"}, {Name: "p/NOTICE", Content: "notice"}, {Name: "p/go.sum", Content: "checksum"}}
+	b, e := WriteZip(files)
+	if e != nil {
+		t.Fatal(e)
+	}
+	out, e := ReadZip(b, true)
+	if e != nil || len(out) != 4 {
+		t.Fatal(e, out)
+	}
+	r, e := converter.Convert(converter.Request{Files: out})
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, name := range []string{"LICENSE.md", "NOTICE", "go.sum"} {
+		found := false
+		for _, f := range r.Files {
+			if f.Name == name {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal(name)
+		}
+	}
+}

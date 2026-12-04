@@ -34,3 +34,6 @@ All reports have `validation.status=not_requested`. Every archive has at least o
 Import/convert up to 500 input files (including go.mod), 10 MiB source total, 32 MiB compressed import ZIP. Export up to 1002 files and 32 MiB uncompressed content including report. Shared admission gate: 2 concurrent jobs by default, configurable 1–4, 4 pending jobs, maximum wait 3 seconds. Large projects (>50 files or >512 KiB) require manual conversion. Cancellation is cooperative between converter stages. The diagnostic list renders in batches of 250. No distributed worker system is required for this version.
 
 The capacity update does not implement the migration rules in the backlog above and does not change the baseline report counts.
+
+
+**v0.2 update:** The five additional archives and controlled replay of all 15 are documented in [QA_V02.md](QA_V02.md). This page remains the historical v0.1 baseline.

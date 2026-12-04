@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const Image = "ghcr.io/gnolang/gno/gno:v1.8.0"
+const Image = "ghcr.io/gnolang/gno/gno:v1.8.1"
 
 type Runner struct {
 	Mode  string

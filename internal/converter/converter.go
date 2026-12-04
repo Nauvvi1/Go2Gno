@@ -3,8 +3,11 @@ package converter
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/constant"
 	"go/format"
 	"go/importer"
@@ -12,6 +15,7 @@ import (
 	"go/scanner"
 	"go/token"
 	"go/types"
+	"io"
 	"path"
 	"regexp"
 	"sort"
@@ -28,9 +32,14 @@ type File struct {
 	Content string `json:"content"`
 }
 type Request struct {
-	Files    []File `json:"files"`
-	Module   string `json:"module"`
-	Validate bool   `json:"validate"`
+	Files          []File   `json:"files"`
+	Module         string   `json:"module"`
+	Validate       bool     `json:"validate"`
+	SkipTests      bool     `json:"skipTests,omitempty"`
+	ExcludeTests   []string `json:"excludeTests,omitempty"`
+	SourceURL      string   `json:"sourceUrl,omitempty"`
+	SourceRevision string   `json:"sourceRevision,omitempty"`
+	specialized    bool
 }
 type Diagnostic struct {
 	File     string `json:"file"`
@@ -46,13 +55,20 @@ type Validation struct {
 	Packages int    `json:"packages"`
 }
 type Result struct {
-	Files       []File       `json:"files"`
-	Diagnostics []Diagnostic `json:"diagnostics"`
-	Changes     int          `json:"changes"`
-	Errors      int          `json:"errors"`
-	Warnings    int          `json:"warnings"`
-	Validation  Validation   `json:"validation"`
-	Module      string       `json:"module"`
+	Files          []File            `json:"files"`
+	Diagnostics    []Diagnostic      `json:"diagnostics"`
+	Changes        int               `json:"changes"`
+	Errors         int               `json:"errors"`
+	Warnings       int               `json:"warnings"`
+	Validation     Validation        `json:"validation"`
+	Module         string            `json:"module"`
+	OriginalModule string            `json:"originalModule,omitempty"`
+	SourceURL      string            `json:"sourceUrl,omitempty"`
+	SourceRevision string            `json:"sourceRevision,omitempty"`
+	Excluded       []string          `json:"excluded,omitempty"`
+	Groups         []DiagnosticGroup `json:"diagnosticGroups,omitempty"`
+	SourceErrors   int               `json:"sourceErrors"`
+	TestErrors     int               `json:"testErrors"`
 }
 
 var moduleRE = regexp.MustCompile(`^gno\.land/p/[a-z][a-z0-9_]*(/[a-z][a-z0-9_]*)+$`)
@@ -61,7 +77,71 @@ func ValidModule(s string) bool { return len(s) <= 160 && moduleRE.MatchString(s
 func SafePath(s string) bool {
 	return s != "" && len(s) <= 250 && s != "." && s == path.Clean(s) && !strings.HasPrefix(s, "/") && !strings.HasPrefix(s, "../") && s != ".." && !strings.ContainsAny(s, "\\:\x00\r\n\t")
 }
-func allowedName(s string) bool { return strings.HasSuffix(s, ".go") || path.Base(s) == "go.mod" }
+func MetadataName(s string) bool {
+	if strings.HasSuffix(s, ".go") {
+		return false
+	}
+	b := strings.ToUpper(path.Base(s))
+	return b == "GO.SUM" || b == "GO2GNO-SOURCE.JSON" || b == "LICENSE" || b == "LICENCE" || b == "COPYING" || b == "NOTICE" || strings.HasPrefix(b, "LICENSE.") || strings.HasPrefix(b, "LICENCE.") || strings.HasPrefix(b, "COPYING.") || strings.HasPrefix(b, "NOTICE.") || strings.HasPrefix(b, "LICENSE-") || strings.HasPrefix(b, "COPYING-")
+}
+func allowedName(s string) bool {
+	return strings.HasSuffix(s, ".go") || path.Base(s) == "go.mod" || MetadataName(s)
+}
+func AllowedName(s string) bool { return allowedName(s) }
+
+type DiagnosticGroup struct {
+	Rule     string `json:"rule"`
+	Severity string `json:"severity"`
+	Count    int    `json:"count"`
+}
+
+func (r *Result) summarize() {
+	m := map[string]int{}
+	for _, d := range r.Diagnostics {
+		m[d.Severity+"|"+d.Rule]++
+		if d.Severity == "error" {
+			if strings.HasSuffix(d.File, "_test.go") {
+				r.TestErrors++
+			} else {
+				r.SourceErrors++
+			}
+		}
+	}
+	for k, n := range m {
+		a, b, _ := strings.Cut(k, "|")
+		r.Groups = append(r.Groups, DiagnosticGroup{b, a, n})
+	}
+	sort.Slice(r.Groups, func(i, j int) bool {
+		a, b := r.Groups[i], r.Groups[j]
+		if a.Count != b.Count {
+			return a.Count > b.Count
+		}
+		if a.Rule != b.Rule {
+			return a.Rule < b.Rule
+		}
+		return a.Severity < b.Severity
+	})
+}
+func derivedModule(original string) string {
+	parts := strings.Split(original, "/")
+	if len(parts) < 2 {
+		return DefaultModule
+	}
+	name := strings.ToLower(strings.Join(parts[1:], "_"))
+	name = regexp.MustCompile(`[^a-z0-9_]+`).ReplaceAllString(name, "_")
+	name = strings.Trim(name, "_")
+	if name == "" {
+		return DefaultModule
+	}
+	if name[0] < 'a' || name[0] > 'z' {
+		name = "pkg_" + name
+	}
+	if len(name) > 100 {
+		name = name[:100]
+	}
+	return "gno.land/p/demo/" + name + fmt.Sprintf("_%x", sha256.Sum256([]byte(original)))[:9]
+}
+
 func (r *Result) add(p token.Position, sev, rule, msg string) {
 	r.Diagnostics = append(r.Diagnostics, Diagnostic{p.Filename, p.Line, p.Column, sev, rule, msg})
 	switch sev {
@@ -84,6 +164,7 @@ type group struct {
 	pkg                   *types.Package
 	checking, done        bool
 	typeErr               []types.Error
+	testFiles             map[*ast.File]bool
 }
 type project struct {
 	fs     *token.FileSet
@@ -112,11 +193,15 @@ func (p *project) check(g *group) (*types.Package, error) {
 		return nil, fmt.Errorf("import cycle: %s", g.importPath)
 	}
 	g.checking = true
-	g.info = &types.Info{Types: map[ast.Expr]types.TypeAndValue{}, Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}, Instances: map[*ast.Ident]types.Instance{}}
+	g.info = &types.Info{Types: map[ast.Expr]types.TypeAndValue{}, Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}, Instances: map[*ast.Ident]types.Instance{}, Implicits: map[ast.Node]types.Object{}}
 	cfg := types.Config{Importer: p, GoVersion: "go1.23", Error: func(e error) {
 		if te, ok := e.(types.Error); ok {
 			g.typeErr = append(g.typeErr, te)
-			p.r.add(p.fs.Position(te.Pos), "error", "GO_TYPE", te.Msg)
+			rule := "GO_TYPE"
+			if strings.Contains(te.Msg, "could not import") {
+				rule = "GO_DEPENDENCY"
+			}
+			p.r.add(p.fs.Position(te.Pos), "error", rule, te.Msg)
 		}
 	}}
 	g.pkg, _ = cfg.Check(g.importPath, p.fs, g.files, g.info)
@@ -144,12 +229,13 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 	sources := map[string]string{}
 	total := 0
 	originalModule := ""
+	modules := map[string]string{}
 	names := []string{}
 	for _, f := range req.Files {
 		if err := ctx.Err(); err != nil {
 			return r, err
 		}
-		if !SafePath(f.Name) || !allowedName(f.Name) {
+		if !SafePath(f.Name) || !allowedName(f.Name) || strings.HasPrefix(f.Name, "_go2gno/") {
 			return r, fmt.Errorf("unsupported file path: %q", f.Name)
 		}
 		if _, ok := sources[f.Name]; ok {
@@ -161,16 +247,64 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		}
 		sources[f.Name] = f.Content
 		names = append(names, f.Name)
-		if f.Name == "go.mod" {
-			for _, l := range strings.Split(f.Content, "\n") {
-				v := strings.Fields(l)
-				if len(v) == 2 && v[0] == "module" {
-					originalModule = strings.Trim(v[1], "\"")
+		if path.Base(f.Name) == "go.mod" {
+			if m := moduleIdentity(f.Content); m != "" {
+				modules[path.Dir(f.Name)] = m
+				if f.Name == "go.mod" {
+					originalModule = m
 				}
 			}
 		}
+
 	}
 	sort.Strings(names)
+	excludeTests := map[string]bool{}
+	if len(req.ExcludeTests) > MaxFiles {
+		return r, fmt.Errorf("too many excluded tests")
+	}
+	for _, name := range req.ExcludeTests {
+		if !SafePath(name) || !strings.HasSuffix(name, "_test.go") {
+			return r, fmt.Errorf("test exclusion must name a relative _test.go file")
+		}
+		if _, ok := sources[name]; !ok {
+			return r, fmt.Errorf("excluded test not found: %s", name)
+		}
+		excludeTests[name] = true
+	}
+	r.OriginalModule = originalModule
+	r.SourceURL = req.SourceURL
+	r.SourceRevision = req.SourceRevision
+	if meta := sources["go2gno-source.json"]; meta != "" {
+		var m struct {
+			URL      string `json:"url"`
+			Revision string `json:"revision"`
+		}
+		if json.Unmarshal([]byte(meta), &m) == nil {
+			r.SourceURL = m.URL
+			r.SourceRevision = m.Revision
+		}
+	}
+	if req.Module == "" || req.Module == DefaultModule {
+		identity := originalModule
+		if identity == "" && strings.HasPrefix(r.SourceURL, "https://github.com/") {
+			identity = strings.TrimPrefix(r.SourceURL, "https://")
+		}
+		r.Module = derivedModule(identity)
+	}
+	for _, name := range names {
+		if MetadataName(name) {
+			r.Files = append(r.Files, File{name, sources[name]})
+		} else if path.Base(name) == "go.mod" {
+			r.Files = append(r.Files, File{"_go2gno/original/" + name, sources[name]})
+		}
+	}
+	bc := build.Context{GOOS: "linux", GOARCH: "amd64", Compiler: "gc", CgoEnabled: false, JoinPath: path.Join, BuildTags: []string{"purego"}, ReleaseTags: releaseTags(), OpenFile: func(n string) (io.ReadCloser, error) {
+		v, ok := sources[n]
+		if !ok {
+			return nil, fmt.Errorf("missing file %s", n)
+		}
+		return io.NopCloser(strings.NewReader(v)), nil
+	}}
 	fs := token.NewFileSet()
 	p := project{fs: fs, groups: map[string]*group{}, std: importer.Default(), r: &r}
 	byKey := map[string]*group{}
@@ -185,6 +319,21 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 			continue
 		}
 		src := sources[name]
+		if (req.SkipTests && strings.HasSuffix(name, "_test.go")) || excludeTests[name] {
+			r.Excluded = append(r.Excluded, name)
+			r.note(name, "warning", "TEST_EXCLUDED", "Test excluded by request; preserved as original source, not validated.")
+			r.Files = append(r.Files, File{"_go2gno/excluded/" + name, src})
+			continue
+		}
+		match, buildErr := bc.MatchFile(path.Dir(name), path.Base(name))
+		if buildErr != nil {
+			r.note(name, "error", "BUILD_CONSTRAINT", buildErr.Error())
+		} else if !match {
+			r.Excluded = append(r.Excluded, name)
+			r.note(name, "warning", "BUILD_EXCLUDED", "File excluded for linux/amd64, purego, cgo disabled; preserved as original source.")
+			r.Files = append(r.Files, File{"_go2gno/excluded/" + name, src})
+			continue
+		}
 		f, err := parser.ParseFile(fs, name, src, parser.ParseComments|parser.AllErrors)
 		if err != nil {
 			if errs, ok := err.(scanner.ErrorList); ok {
@@ -203,25 +352,32 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		key := dir + "|" + f.Name.Name
 		g := byKey[key]
 		if g == nil {
-			ip := originalModule
-			if ip == "" {
-				ip = "migration.local/project"
-			}
-			if dir != "." {
-				ip += "/" + dir
-			}
+			ip := packageImportPath(dir, modules)
 			if strings.HasSuffix(f.Name.Name, "_test") {
 				ip += "_test"
 			}
-			g = &group{dir: dir, name: f.Name.Name, importPath: ip}
+			g = &group{dir: dir, name: f.Name.Name, importPath: ip, testFiles: map[*ast.File]bool{}}
 			byKey[key] = g
-			p.groups[ip] = g
+			if old := p.groups[ip]; old != nil && old != g {
+				r.note(name, "error", "PACKAGE_COLLISION", "Multiple selected packages share Go import path "+ip)
+			} else {
+				p.groups[ip] = g
+			}
 		}
 		g.files = append(g.files, f)
+		g.testFiles[f] = strings.HasSuffix(name, "_test.go")
 		fileGroup[name] = g
 	}
-	if len(parsed) == 0 && len(r.Files) == 0 {
-		return r, fmt.Errorf("no Go source files")
+	if len(parsed) == 0 && len(dirs) == 0 {
+		hasDraft := false
+		for _, f := range r.Files {
+			if strings.HasSuffix(f.Name, ".gno") {
+				hasDraft = true
+			}
+		}
+		if !hasDraft {
+			return r, fmt.Errorf("no active Go source files for selected build profile")
+		}
 	}
 	keys := []string{}
 	for k := range byKey {
@@ -250,6 +406,51 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 			})
 		}
 	}
+	if !req.specialized {
+		if next, notes := specializeGroups(req, fs, byKey, keys, sources, used); len(notes) > 0 {
+			out, err := ConvertContext(ctx, next)
+			if err != nil {
+				return out, err
+			}
+			for _, n := range notes {
+				out.add(n.pos, "change", "GENERIC_SPECIALIZE", fmt.Sprintf("Specialized private function %s for %d concrete basic type combination(s).", n.name, n.count))
+			}
+			out.Groups = nil
+			out.SourceErrors = 0
+			out.TestErrors = 0
+			out.summarize()
+			sort.SliceStable(out.Diagnostics, func(i, j int) bool {
+				a, b := out.Diagnostics[i], out.Diagnostics[j]
+				if a.File != b.File {
+					return a.File < b.File
+				}
+				if a.Line != b.Line {
+					return a.Line < b.Line
+				}
+				return a.Column < b.Column
+			})
+			return out, nil
+		}
+	}
+	localImports := map[string]string{}
+	for ip, g := range p.groups {
+		if strings.HasSuffix(g.name, "_test") {
+			continue
+		}
+		target := r.Module
+		if g.dir != "." {
+			target += "/" + g.dir
+		}
+		if ValidModule(target) {
+			localImports[ip] = target
+		}
+	}
+	syncPlans := map[*ast.File][]syncMapPlan{}
+	for _, g := range byKey {
+		for f, p := range syncMapPlans(g, used[g]) {
+			syncPlans[f] = p
+		}
+	}
 	for _, name := range names {
 		if err := ctx.Err(); err != nil {
 			return r, err
@@ -260,7 +461,10 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		}
 		g := fileGroup[name]
 		tf := fs.File(f.Pos())
-		st := state{r: &r, fs: fs, file: tf, src: sources[name], info: g.info, pkg: g.pkg, used: used[g], helpers: map[string]string{}, helperNames: map[string]string{}, removed: map[*types.PkgName]int{}, originalModule: originalModule, dir: g.dir}
+		st := state{r: &r, fs: fs, file: tf, src: sources[name], info: g.info, pkg: g.pkg, used: used[g], helpers: map[string]string{}, helperNames: map[string]string{}, removed: map[*types.PkgName]int{}, originalModule: originalModule, dir: g.dir, localImports: localImports}
+		for _, plan := range syncPlans[f] {
+			st.applySync(plan)
+		}
 		st.run(f)
 		out := st.output(f)
 		r.Files = append(r.Files, File{strings.TrimSuffix(name, ".go") + ".gno", out})
@@ -290,6 +494,7 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		}
 		return a.Column < b.Column
 	})
+	r.summarize()
 	return r, nil
 }
 
@@ -309,6 +514,7 @@ type state struct {
 	edits                []edit
 	removed              map[*types.PkgName]int
 	originalModule, dir  string
+	localImports         map[string]string
 }
 
 func (s *state) diag(n ast.Node, sev, rule, msg string) {
@@ -397,11 +603,10 @@ func (s *state) call(c *ast.CallExpr) bool {
 		}
 		if p.Imported().Path() == "slices" || p.Imported().Path() == "maps" {
 			s.library(c, fn, p)
-		} else if p.Imported().Path() == "sort" && (fn.Sel.Name == "Slice" || fn.Sel.Name == "SliceStable" || fn.Sel.Name == "SliceIsSorted") {
-			s.diag(c, "warning", "SORT_REVIEW", "Review sort callback compatibility; use sort.Interface if unavailable.")
 		} else if p.Imported().Path() == "time" && fn.Sel.Name == "Now" {
 			s.diag(c, "warning", "TIME_REVIEW", "Gno time reflects chain context, not the original wall clock.")
 		}
+
 	}
 	return true
 }
@@ -530,14 +735,16 @@ func (s *state) library(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.PkgName)
 			} else {
 				body = "for _, v := range a { if v == value { return true } }\nreturn false"
 			}
-		case "slices.IsSorted", "slices.Min", "slices.Max":
+		case "slices.Sort", "slices.IsSorted", "slices.Min", "slices.Max":
 			v := t.Underlying().(*types.Slice)
 			b, ordered := v.Elem().Underlying().(*types.Basic)
 			if !ordered || b.Info()&(types.IsInteger|types.IsString) == 0 {
 				s.diag(c, "error", "ORDERED_TYPE", "Only integer and string ordered slice operations are supported.")
 				return
 			}
-			if name == "slices.IsSorted" {
+			if name == "slices.Sort" {
+				body = "sift := func(root, end int) { for root < end/2 { child := 2*root+1; if child+1 < end && a[child] < a[child+1] { child++ }; if a[root] >= a[child] { return }; a[root], a[child] = a[child], a[root]; root = child } }\nfor i:=len(a)/2; i>0; i-- { sift(i-1,len(a)) }\nfor end:=len(a); end>1; end-- { a[0],a[end-1]=a[end-1],a[0]; sift(0,end-1) }"
+			} else if name == "slices.IsSorted" {
 				result = "bool"
 				body = "for i := 1; i < len(a); i++ { if a[i] < a[i-1] { return false } }\nreturn true"
 			} else {
@@ -608,13 +815,16 @@ func (s *state) library(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.PkgName)
 	s.diag(c, "change", "STDLIB_"+strings.ToUpper(strings.ReplaceAll(name, ".", "_")), "Replaced "+name+" with a specialized non-generic helper.")
 }
 
-var supported = map[string]bool{"bytes": true, "strings": true, "strconv": true, "fmt": true, "math": true, "math/bits": true, "math/rand": true, "sort": true, "unicode": true, "unicode/utf8": true, "unicode/utf16": true, "errors": true, "io": true, "path": true, "net/url": true, "regexp": true, "regexp/syntax": true, "encoding/hex": true, "encoding/base64": true, "encoding/binary": true, "encoding/json": true, "hash": true, "hash/fnv": true, "crypto/sha256": true, "crypto/sha512": true, "time": true, "testing": true, "html": true}
+var supported = map[string]bool{"bufio": true, "encoding": true, "encoding/base32": true, "bytes": true, "strings": true, "strconv": true, "fmt": true, "math": true, "math/bits": true, "math/rand": true, "sort": true, "unicode": true, "unicode/utf8": true, "unicode/utf16": true, "errors": true, "io": true, "encoding/csv": true, "hash/adler32": true, "path": true, "net/url": true, "regexp": true, "regexp/syntax": true, "encoding/hex": true, "encoding/base64": true, "encoding/binary": true, "hash": true, "crypto/sha256": true, "time": true, "testing": true, "html": true}
 
 func (s *state) run(f *ast.File) {
 	for _, c := range f.Comments {
 		for _, v := range c.List {
-			if strings.HasPrefix(v.Text, "//go:build") || strings.HasPrefix(v.Text, "// +build") || strings.HasPrefix(v.Text, "//go:embed") || strings.HasPrefix(v.Text, "//go:linkname") {
-				s.diag(v, "error", "GO_DIRECTIVE", "Go compiler/build directives need manual adaptation.")
+			if (strings.HasPrefix(v.Text, "//go:build") || strings.HasPrefix(v.Text, "// +build")) && v.Pos() < f.Package {
+				s.replace(v, "")
+				s.diag(v, "warning", "BUILD_SELECTED", "Build constraint evaluated for linux/amd64 purego; review platform assumptions.")
+			} else if strings.HasPrefix(v.Text, "//go:") || strings.HasPrefix(v.Text, "// +build") {
+				s.diag(v, "error", "GO_DIRECTIVE", "Go compiler directive needs manual adaptation.")
 			}
 		}
 	}
@@ -625,13 +835,47 @@ func (s *state) run(f *ast.File) {
 		switch v := n.(type) {
 		case *ast.CallExpr:
 			return s.call(v)
+		case *ast.FuncDecl:
+			if v.Body == nil {
+				s.diag(v, "error", "MISSING_BODY", "Bodyless declaration requires an assembly/native implementation; provide a pure-Go alternative.")
+			}
 		case *ast.FuncType:
 			if v.TypeParams != nil && len(v.TypeParams.List) > 0 {
-				s.diag(v, "error", "GENERICS", "Generic declarations require specialization; no automatic rewrite in this release.")
+				s.diag(v, "error", "GENERICS", "Generic declaration is outside the safe closed-world specialization profile.")
 			}
 		case *ast.TypeSpec:
 			if v.TypeParams != nil && len(v.TypeParams.List) > 0 {
 				s.diag(v, "error", "GENERICS", "Generic types require concrete specialization.")
+			}
+		case *ast.InterfaceType:
+			if v.Methods != nil {
+				for _, field := range v.Methods.List {
+					if len(field.Names) == 0 {
+						ast.Inspect(field.Type, func(n ast.Node) bool {
+							switch x := n.(type) {
+							case *ast.UnaryExpr:
+								if x.Op == token.TILDE {
+									s.diag(x, "error", "GENERIC_TYPESET", "Interface type terms are unsupported.")
+								}
+							case *ast.BinaryExpr:
+								if x.Op == token.OR {
+									s.diag(x, "error", "GENERIC_TYPESET", "Interface type unions are unsupported.")
+								}
+							}
+							return true
+						})
+					}
+				}
+			}
+		case *ast.SelectorExpr:
+			if id, ok := v.X.(*ast.Ident); ok {
+				if pn, ok := s.info.Uses[id].(*types.PkgName); ok && unsupportedAPI(pn.Imported().Path(), v.Sel.Name) {
+					if pn.Imported().Path() == "sort" {
+						s.diag(v, "error", "SORT_REVIEW", "Gno does not implement sort callback helpers; use sort.Interface.")
+					} else {
+						s.diag(v, "error", "STDLIB_API", pn.Imported().Path()+"."+v.Sel.Name+" is not implemented in the documented Gno API.")
+					}
+				}
 			}
 		case *ast.IndexListExpr:
 			s.diag(v, "error", "GENERIC_INSTANTIATION", "Explicit generic type arguments require migration.")
@@ -657,33 +901,29 @@ func (s *state) run(f *ast.File) {
 				s.diag(v, "error", "CHANNEL", "Channel receive is unsupported.")
 			}
 		case *ast.RangeStmt:
-			ast.Inspect(v.Body, func(x ast.Node) bool {
-				if _, ok := x.(*ast.FuncLit); ok {
-					s.diag(x, "warning", "LOOP_CAPTURE", "Review Go 1.22 loop-variable capture semantics.")
-					return false
-				}
-				return true
-			})
 			if t := s.info.TypeOf(v.X); t != nil {
 				switch u := t.Underlying().(type) {
 				case *types.Basic:
 					if u.Info()&types.IsInteger != 0 {
-						s.diag(v, "error", "RANGE_INT", "Go 1.22 integer range needs explicit loop migration.")
+						if !s.rangeInt(v, t) {
+							s.diag(v, "error", "RANGE_INT", "Cannot safely migrate this integer range.")
+						}
+						break
 					}
+					s.loopCapture(v.Body, []ast.Expr{v.Key, v.Value})
 				case *types.Signature:
 					s.diag(v, "error", "RANGE_FUNC", "Go iterator range is unsupported.")
 				case *types.Map:
 					s.diag(v, "warning", "MAP_ORDER", "Review map iteration order when behavior depends on it.")
+					s.loopCapture(v.Body, []ast.Expr{v.Key, v.Value})
+				default:
+					s.loopCapture(v.Body, []ast.Expr{v.Key, v.Value})
 				}
 			}
 		case *ast.ForStmt:
-			ast.Inspect(v.Body, func(x ast.Node) bool {
-				if _, ok := x.(*ast.FuncLit); ok {
-					s.diag(x, "warning", "LOOP_CAPTURE", "Review Go 1.22 loop-variable capture semantics.")
-					return false
-				}
-				return true
-			})
+			if a, ok := v.Init.(*ast.AssignStmt); ok && a.Tok == token.DEFINE {
+				s.loopCapture(v.Body, a.Lhs)
+			}
 		case *ast.BasicLit:
 			if v.Kind == token.IMAG {
 				s.diag(v, "error", "COMPLEX", "Complex numbers are unsupported.")
@@ -696,23 +936,27 @@ func (s *state) run(f *ast.File) {
 		if imp.Name != nil && imp.Name.Name == "." {
 			s.diag(imp, "error", "DOT_IMPORT", "Gno does not support dot imports; qualify imported identifiers.")
 		}
-		if ip == "maps" || ip == "slices" {
+		if ip == "maps" || ip == "slices" || ip == "sync" {
 			continue
 		}
-		if s.originalModule != "" && (ip == s.originalModule || strings.HasPrefix(ip, s.originalModule+"/")) {
-			dest := s.r.Module + strings.TrimPrefix(ip, s.originalModule)
+		if dest, exists := s.localImports[ip]; exists {
 			s.replace(imp.Path, strconv.Quote(dest))
-			if imp.Name == nil { // package name need not match directory; preserve implicit name as explicit alias if necessary
-				if base := path.Base(ip); base != path.Base(dest) {
-					s.diag(imp, "warning", "IMPORT_ALIAS", "Review package alias after migration.")
+			if imp.Name == nil {
+				if pn, ok := s.info.Implicits[imp].(*types.PkgName); ok && pn.Name() != path.Base(dest) {
+					s.edits = append(s.edits, edit{s.file.Offset(imp.Path.Pos()), s.file.Offset(imp.Path.Pos()), pn.Name() + " "})
 				}
 			}
-			s.diag(imp, "change", "LOCAL_IMPORT", "Rewrote local module import to "+dest)
+			s.diag(imp, "change", "LOCAL_IMPORT", "Rewrote bundled package import to "+dest)
+			if s.originalModule == "" || (ip != s.originalModule && !strings.HasPrefix(ip, s.originalModule+"/")) {
+				s.diag(imp, "warning", "BUNDLED_DEPENDENCY", "Resolved from supplied nested module sources; verify the dependency version before deployment.")
+			}
 			continue
 		}
 		if !supported[ip] {
 			s.diag(imp, "error", "IMPORT_REVIEW", "Import "+ip+" is not in the supported migration profile; replace or verify manually.")
-		} else if ip == "fmt" || ip == "sort" || ip == "testing" || ip == "encoding/json" || ip == "math/rand" {
+		} else if ip == "fmt" && !strings.HasSuffix(s.file.Name(), "_test.go") {
+			s.diag(imp, "error", "STDLIB_API", "fmt is test-only in the documented Gno profile; migrate production formatting to ufmt or strings.")
+		} else if ip == "fmt" || ip == "sort" || ip == "testing" || ip == "math/rand" || ip == "encoding/binary" || ip == "crypto/sha256" {
 			s.diag(imp, "warning", "STDLIB_REVIEW", "Check Gno-specific API behavior for "+ip+" during validation.")
 		}
 	}
@@ -722,7 +966,7 @@ func (s *state) output(f *ast.File) string {
 	removePaths := map[string]bool{}
 	for _, imp := range f.Imports {
 		ip, _ := strconv.Unquote(imp.Path.Value)
-		if ip != "slices" && ip != "maps" {
+		if ip != "slices" && ip != "maps" && ip != "sync" {
 			continue
 		}
 		var pn *types.PkgName
@@ -733,7 +977,11 @@ func (s *state) output(f *ast.File) string {
 			}
 		}
 		if pn == nil {
-			s.diag(imp, "error", "GENERIC_IMPORT", "Unresolved generic library "+ip)
+			rule := "GENERIC_IMPORT"
+			if ip == "sync" {
+				rule = "IMPORT_REVIEW"
+			}
+			s.diag(imp, "error", rule, "Unresolved library "+ip)
 			continue
 		}
 		count := 0
@@ -745,7 +993,11 @@ func (s *state) output(f *ast.File) string {
 		if count > 0 && s.removed[pn] == count {
 			removePaths[ip] = true
 		} else {
-			s.diag(imp, "error", "GENERIC_IMPORT", "Some references to "+ip+" were not converted.")
+			rule := "GENERIC_IMPORT"
+			if ip == "sync" {
+				rule = "IMPORT_REVIEW"
+			}
+			s.diag(imp, "error", rule, "Some references to "+ip+" were not converted.")
 		}
 	}
 	// Delete entire import declaration if all specs are removed; otherwise delete selected specs.

@@ -21,3 +21,14 @@ The trusted Go behavior tests verify a subset of migration semantics, not full G
 - Admission gate rejects canceled requests and full waiting room without leaking slots: passed.
 - `go vet ./...` and `node --check`: passed.
 - No sustained production load test, live GitHub test, browser interaction test or GnoVM execution performed for this update.
+
+
+## v0.2.0
+
+- `go test -count=1 -json ./...`: 77 tests/subtests passed, zero failed.
+- `go vet ./...`, `node --check`, shell syntax checks: passed.
+- Differential Go behavior tests cover integer range, typed assignment, single evaluation, closure scope, cross-file sequential sync.Map, limited generics, and randomized sorting.
+- ZIP preservation, bundled-module resolution, build tags, specific test exclusions, source/test counters, 500-file limits and bounded scheduling tests passed.
+- Controlled replay of all 15 supplied converted archives with both binaries: completed. See QA_V02.md.
+- strcase: 18 original functional tests passed in Go after automatic adaptation and explicit concurrency-test exclusion. This does not constitute a GnoVM test.
+- Official Gno v1.8.1: configuration and CI updated. Docker/Gno absent locally, DNS blocked, release binary download failed. Actual Gno lint/test and Testnet publication not performed. Browser interaction and sustained VPS load not verified.

@@ -47,7 +47,7 @@ func main() {
 	case "convert":
 		e = convert(os.Args[2:])
 	case "version", "--version":
-		fmt.Println("go2gno 0.1.1")
+		fmt.Println("go2gno 0.2.0")
 	case "help", "-h", "--help":
 		usage()
 	default:
@@ -59,7 +59,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("Go2Gno 0.1.1\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-validate] [-validator docker|local] <file|directory|zip|github-url>\n  go2gno version")
+	fmt.Println("Go2Gno 0.2.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-validate] [-skip-tests] [-exclude-tests file_test.go] [-validator docker|local] <file|directory|zip|github-url>\n  go2gno version")
 }
 func serve(args []string) error {
 	f := flag.NewFlagSet("serve", flag.ContinueOnError)
@@ -112,7 +112,7 @@ func readInput(src string) ([]converter.File, error) {
 			}
 			return nil
 		}
-		if !d.Type().IsRegular() || (!strings.HasSuffix(p, ".go") && d.Name() != "go.mod") {
+		if !d.Type().IsRegular() || !converter.AllowedName(d.Name()) {
 			return nil
 		}
 		info, e := d.Info()
@@ -138,6 +138,8 @@ func convert(args []string) error {
 	out := f.String("out", "migrated", "new output directory")
 	mod := f.String("module", converter.DefaultModule, "Gno package path")
 	check := f.Bool("validate", false, "run official Gno lint/test")
+	skipTests := f.Bool("skip-tests", false, "exclude tests from migration and preserve originals")
+	excludeTests := f.String("exclude-tests", "", "comma-separated relative _test.go paths to preserve but exclude")
 	mode := f.String("validator", "docker", "docker or local (trusted code only)")
 	if e := f.Parse(args); e != nil {
 		return e
@@ -152,7 +154,13 @@ func convert(args []string) error {
 	if e != nil {
 		return e
 	}
-	r, e := converter.Convert(converter.Request{Files: files, Module: *mod})
+	var excluded []string
+	for _, p := range strings.Split(*excludeTests, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			excluded = append(excluded, p)
+		}
+	}
+	r, e := converter.Convert(converter.Request{Files: files, Module: *mod, SkipTests: *skipTests, ExcludeTests: excluded})
 	if e != nil {
 		return e
 	}

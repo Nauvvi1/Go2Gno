@@ -1,0 +1,990 @@
+[
+  {
+    "name": "strcase",
+    "historical": {
+      "errors": 2,
+      "warnings": 5,
+      "changes": 0
+    },
+    "v011": {
+      "errors": 2,
+      "warnings": 5,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 1,
+        "GOROUTINE": 1
+      },
+      "changes_by_rule": {},
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 0.181
+    },
+    "v02": {
+      "errors": 1,
+      "warnings": 6,
+      "changes": 1,
+      "rules": {
+        "GOROUTINE": 1
+      },
+      "changes_by_rule": {
+        "SYNC_MAP": 1
+      },
+      "excluded": 0,
+      "sourceErrors": 0,
+      "testErrors": 1,
+      "seconds": 0.176
+    },
+    "v02_source_only": {
+      "errors": 0,
+      "warnings": 4,
+      "changes": 1,
+      "rules": {},
+      "changes_by_rule": {
+        "SYNC_MAP": 1
+      },
+      "excluded": 3,
+      "sourceErrors": 0,
+      "testErrors": 0,
+      "seconds": 0.074
+    }
+  },
+  {
+    "name": "pretty",
+    "historical": {
+      "errors": 1,
+      "warnings": 11,
+      "changes": 0
+    },
+    "v011": {
+      "errors": 1,
+      "warnings": 11,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 1
+      },
+      "changes_by_rule": {},
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 0.528
+    },
+    "v02": {
+      "errors": 5,
+      "warnings": 9,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 3,
+        "STDLIB_API": 2
+      },
+      "changes_by_rule": {},
+      "excluded": 0,
+      "sourceErrors": 1,
+      "testErrors": 4,
+      "seconds": 0.466
+    },
+    "v02_source_only": {
+      "errors": 1,
+      "warnings": 6,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 1
+      },
+      "changes_by_rule": {},
+      "excluded": 1,
+      "sourceErrors": 1,
+      "testErrors": 0,
+      "seconds": 0.213
+    }
+  },
+  {
+    "name": "go-humanize",
+    "historical": {
+      "errors": 18,
+      "warnings": 39,
+      "changes": 6
+    },
+    "v011": {
+      "errors": 18,
+      "warnings": 37,
+      "changes": 3,
+      "rules": {
+        "IMPORT_REVIEW": 10,
+        "GO_DIRECTIVE": 8
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 3
+      },
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 0.744
+    },
+    "v02": {
+      "errors": 14,
+      "warnings": 41,
+      "changes": 3,
+      "rules": {
+        "IMPORT_REVIEW": 10,
+        "STDLIB_API": 4
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 3
+      },
+      "excluded": 0,
+      "sourceErrors": 8,
+      "testErrors": 6,
+      "seconds": 0.727
+    },
+    "v02_source_only": {
+      "errors": 8,
+      "warnings": 25,
+      "changes": 1,
+      "rules": {
+        "IMPORT_REVIEW": 4,
+        "STDLIB_API": 4
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 1
+      },
+      "excluded": 14,
+      "sourceErrors": 8,
+      "testErrors": 0,
+      "seconds": 0.46
+    }
+  },
+  {
+    "name": "slug",
+    "historical": {
+      "errors": 2,
+      "warnings": 7,
+      "changes": 0
+    },
+    "v011": {
+      "errors": 2,
+      "warnings": 7,
+      "changes": 0,
+      "rules": {
+        "GO_TYPE": 1,
+        "IMPORT_REVIEW": 1
+      },
+      "changes_by_rule": {},
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 0.326
+    },
+    "v02": {
+      "errors": 2,
+      "warnings": 7,
+      "changes": 0,
+      "rules": {
+        "GO_DEPENDENCY": 1,
+        "IMPORT_REVIEW": 1
+      },
+      "changes_by_rule": {},
+      "excluded": 0,
+      "sourceErrors": 2,
+      "testErrors": 0,
+      "seconds": 0.294
+    },
+    "v02_source_only": {
+      "errors": 2,
+      "warnings": 5,
+      "changes": 0,
+      "rules": {
+        "GO_DEPENDENCY": 1,
+        "IMPORT_REVIEW": 1
+      },
+      "changes_by_rule": {},
+      "excluded": 1,
+      "sourceErrors": 2,
+      "testErrors": 0,
+      "seconds": 0.246
+    }
+  },
+  {
+    "name": "decimal",
+    "historical": {
+      "errors": 30,
+      "warnings": 50,
+      "changes": 0
+    },
+    "v011": {
+      "errors": 31,
+      "warnings": 50,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 14,
+        "GO_DIRECTIVE": 4,
+        "GO_TYPE": 1,
+        "CHANNEL": 8,
+        "GOROUTINE": 4
+      },
+      "changes_by_rule": {},
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 0.99
+    },
+    "v02": {
+      "errors": 41,
+      "warnings": 45,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 15,
+        "STDLIB_API": 14,
+        "CHANNEL": 8,
+        "GOROUTINE": 4
+      },
+      "changes_by_rule": {},
+      "excluded": 1,
+      "sourceErrors": 10,
+      "testErrors": 31,
+      "seconds": 0.971
+    },
+    "v02_source_only": {
+      "errors": 10,
+      "warnings": 6,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 7,
+        "STDLIB_API": 3
+      },
+      "changes_by_rule": {},
+      "excluded": 4,
+      "sourceErrors": 10,
+      "testErrors": 0,
+      "seconds": 0.527
+    }
+  },
+  {
+    "name": "uuid",
+    "historical": {
+      "errors": 26,
+      "warnings": 33,
+      "changes": 0
+    },
+    "v011": {
+      "errors": 28,
+      "warnings": 33,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 16,
+        "GO_DIRECTIVE": 4,
+        "GO_TYPE": 2,
+        "CHANNEL": 5,
+        "GOROUTINE": 1
+      },
+      "changes_by_rule": {},
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 1.025
+    },
+    "v02": {
+      "errors": 30,
+      "warnings": 31,
+      "changes": 0,
+      "rules": {
+        "STDLIB_API": 5,
+        "IMPORT_REVIEW": 19,
+        "CHANNEL": 5,
+        "GOROUTINE": 1
+      },
+      "changes_by_rule": {},
+      "excluded": 1,
+      "sourceErrors": 16,
+      "testErrors": 14,
+      "seconds": 1.078
+    },
+    "v02_source_only": {
+      "errors": 16,
+      "warnings": 15,
+      "changes": 0,
+      "rules": {
+        "STDLIB_API": 5,
+        "IMPORT_REVIEW": 11
+      },
+      "changes_by_rule": {},
+      "excluded": 8,
+      "sourceErrors": 16,
+      "testErrors": 0,
+      "seconds": 0.825
+    }
+  },
+  {
+    "name": "gjson",
+    "historical": {
+      "errors": 46,
+      "warnings": 9,
+      "changes": 0
+    },
+    "v011": {
+      "errors": 46,
+      "warnings": 9,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 10,
+        "GENERIC_IMPORT": 1,
+        "GO_TYPE": 2,
+        "RANGE_INT": 13,
+        "UNSUPPORTED_TYPE": 11,
+        "RANGE_FUNC": 4,
+        "GENERIC_LIBRARY": 1,
+        "GENERIC_INSTANTIATION": 1,
+        "GENERIC_INSTANCE": 3
+      },
+      "changes_by_rule": {},
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 0.817
+    },
+    "v02": {
+      "errors": 35,
+      "warnings": 8,
+      "changes": 13,
+      "rules": {
+        "IMPORT_REVIEW": 11,
+        "GENERIC_IMPORT": 1,
+        "GO_DEPENDENCY": 2,
+        "GO_DIRECTIVE": 1,
+        "UNSUPPORTED_TYPE": 11,
+        "RANGE_FUNC": 4,
+        "GENERIC_LIBRARY": 1,
+        "GENERIC_INSTANTIATION": 1,
+        "GENERIC_INSTANCE": 3
+      },
+      "changes_by_rule": {
+        "RANGE_INT": 13
+      },
+      "excluded": 0,
+      "sourceErrors": 27,
+      "testErrors": 8,
+      "seconds": 0.82
+    },
+    "v02_source_only": {
+      "errors": 27,
+      "warnings": 4,
+      "changes": 2,
+      "rules": {
+        "IMPORT_REVIEW": 6,
+        "GENERIC_IMPORT": 1,
+        "GO_DEPENDENCY": 2,
+        "GO_DIRECTIVE": 1,
+        "UNSUPPORTED_TYPE": 11,
+        "RANGE_FUNC": 1,
+        "GENERIC_LIBRARY": 1,
+        "GENERIC_INSTANTIATION": 1,
+        "GENERIC_INSTANCE": 3
+      },
+      "changes_by_rule": {
+        "RANGE_INT": 2
+      },
+      "excluded": 1,
+      "sourceErrors": 27,
+      "testErrors": 0,
+      "seconds": 0.387
+    }
+  },
+  {
+    "name": "xxhash",
+    "historical": {
+      "errors": 37,
+      "warnings": 35,
+      "changes": 3
+    },
+    "v011": {
+      "errors": 37,
+      "warnings": 32,
+      "changes": 3,
+      "rules": {
+        "GO_DIRECTIVE": 17,
+        "IMPORT_REVIEW": 11,
+        "GO_TYPE": 9
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 3
+      },
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 0.741
+    },
+    "v02": {
+      "errors": 14,
+      "warnings": 36,
+      "changes": 2,
+      "rules": {
+        "IMPORT_REVIEW": 11,
+        "GO_DEPENDENCY": 2,
+        "STDLIB_API": 1
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 2
+      },
+      "excluded": 3,
+      "sourceErrors": 3,
+      "testErrors": 11,
+      "seconds": 0.753
+    },
+    "v02_source_only": {
+      "errors": 3,
+      "warnings": 15,
+      "changes": 1,
+      "rules": {
+        "IMPORT_REVIEW": 2,
+        "STDLIB_API": 1
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 1
+      },
+      "excluded": 8,
+      "sourceErrors": 3,
+      "testErrors": 0,
+      "seconds": 0.267
+    }
+  },
+  {
+    "name": "golang-set",
+    "historical": {
+      "errors": 548,
+      "warnings": 110,
+      "changes": 1
+    },
+    "v011": {
+      "errors": 548,
+      "warnings": 110,
+      "changes": 0,
+      "rules": {
+        "GENERIC_INSTANCE": 433,
+        "GO_DIRECTIVE": 8,
+        "GENERICS": 19,
+        "GO_TYPE": 2,
+        "GENERIC_IMPORT": 2,
+        "LIBRARY_TYPE": 2,
+        "CHANNEL": 36,
+        "RANGE_FUNC": 2,
+        "GOROUTINE": 32,
+        "IMPORT_REVIEW": 11,
+        "CLEAR_TYPE": 1
+      },
+      "changes_by_rule": {},
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 0.777
+    },
+    "v02": {
+      "errors": 543,
+      "warnings": 64,
+      "changes": 1,
+      "rules": {
+        "GENERIC_INSTANCE": 429,
+        "STDLIB_API": 8,
+        "GENERIC_IMPORT": 2,
+        "GENERICS": 17,
+        "LIBRARY_TYPE": 2,
+        "CHANNEL": 36,
+        "RANGE_FUNC": 2,
+        "GOROUTINE": 32,
+        "IMPORT_REVIEW": 14,
+        "CLEAR_TYPE": 1
+      },
+      "changes_by_rule": {
+        "GENERIC_SPECIALIZE": 1
+      },
+      "excluded": 1,
+      "sourceErrors": 248,
+      "testErrors": 295,
+      "seconds": 0.702
+    },
+    "v02_source_only": {
+      "errors": 248,
+      "warnings": 40,
+      "changes": 0,
+      "rules": {
+        "GENERIC_IMPORT": 2,
+        "GENERICS": 17,
+        "LIBRARY_TYPE": 2,
+        "CHANNEL": 19,
+        "GENERIC_INSTANCE": 197,
+        "IMPORT_REVIEW": 5,
+        "GOROUTINE": 4,
+        "STDLIB_API": 1,
+        "CLEAR_TYPE": 1
+      },
+      "changes_by_rule": {},
+      "excluded": 9,
+      "sourceErrors": 248,
+      "testErrors": 0,
+      "seconds": 0.363
+    }
+  },
+  {
+    "name": "btree",
+    "historical": {
+      "errors": 2330,
+      "warnings": 112,
+      "changes": 62
+    },
+    "v011": {
+      "errors": 2308,
+      "warnings": 112,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 28,
+        "GENERIC_IMPORT": 9,
+        "GENERICS": 113,
+        "GENERIC_INSTANTIATION": 493,
+        "GENERIC_INSTANCE": 1230,
+        "RANGE_FUNC": 57,
+        "LIBRARY_TYPE": 192,
+        "RANGE_INT": 136,
+        "GO_TYPE": 3,
+        "GENERIC_LIBRARY": 5,
+        "GOROUTINE": 1,
+        "UNSUPPORTED_TYPE": 41
+      },
+      "changes_by_rule": {},
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 0.97
+    },
+    "v02": {
+      "errors": 2207,
+      "warnings": 99,
+      "changes": 139,
+      "rules": {
+        "STDLIB_API": 8,
+        "IMPORT_REVIEW": 28,
+        "GENERIC_IMPORT": 9,
+        "GENERICS": 113,
+        "GENERIC_INSTANTIATION": 493,
+        "GENERIC_INSTANCE": 1230,
+        "RANGE_FUNC": 57,
+        "LIBRARY_TYPE": 192,
+        "GO_DIRECTIVE": 5,
+        "GO_TYPE": 3,
+        "GENERIC_LIBRARY": 2,
+        "GOROUTINE": 1,
+        "GENERIC_TYPESET": 25,
+        "UNSUPPORTED_TYPE": 41
+      },
+      "changes_by_rule": {
+        "RANGE_INT": 136,
+        "STDLIB_SLICES_SORT": 3
+      },
+      "excluded": 0,
+      "sourceErrors": 1510,
+      "testErrors": 697,
+      "seconds": 1.099
+    },
+    "v02_source_only": {
+      "errors": 1510,
+      "warnings": 31,
+      "changes": 5,
+      "rules": {
+        "STDLIB_API": 8,
+        "IMPORT_REVIEW": 19,
+        "GENERIC_IMPORT": 7,
+        "GENERICS": 94,
+        "GENERIC_INSTANTIATION": 420,
+        "GENERIC_INSTANCE": 895,
+        "RANGE_FUNC": 25,
+        "LIBRARY_TYPE": 8,
+        "GO_DIRECTIVE": 4,
+        "UNSUPPORTED_TYPE": 29,
+        "GENERIC_LIBRARY": 1
+      },
+      "changes_by_rule": {
+        "RANGE_INT": 5
+      },
+      "excluded": 1,
+      "sourceErrors": 1510,
+      "testErrors": 0,
+      "seconds": 0.477
+    }
+  },
+  {
+    "name": "samber-lo",
+    "historical": {
+      "errors": 7046,
+      "warnings": 1011,
+      "changes": 57
+    },
+    "v011": {
+      "errors": 7046,
+      "warnings": 988,
+      "changes": 47,
+      "rules": {
+        "GENERIC_INSTANCE": 4685,
+        "GENERIC_INSTANTIATION": 434,
+        "GO_TYPE": 20,
+        "IMPORT_REVIEW": 77,
+        "GO_DIRECTIVE": 48,
+        "RANGE_INT": 138,
+        "RANGE_FUNC": 191,
+        "GENERICS": 755,
+        "CHANNEL": 180,
+        "GOROUTINE": 22,
+        "UNSUPPORTED_TYPE": 38,
+        "GENERIC_IMPORT": 26,
+        "GENERIC_LIBRARY": 135,
+        "LIBRARY_TYPE": 294,
+        "COMPLEX": 3
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 47
+      },
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 1.744
+    },
+    "v02": {
+      "errors": 6375,
+      "warnings": 278,
+      "changes": 169,
+      "rules": {
+        "GENERIC_INSTANCE": 4247,
+        "GENERIC_INSTANTIATION": 401,
+        "GO_DEPENDENCY": 10,
+        "IMPORT_REVIEW": 74,
+        "GO_TYPE": 1,
+        "STDLIB_API": 77,
+        "RANGE_FUNC": 191,
+        "GENERICS": 647,
+        "CHANNEL": 180,
+        "GOROUTINE": 22,
+        "GENERIC_TYPESET": 27,
+        "UNSUPPORTED_TYPE": 38,
+        "GENERIC_IMPORT": 26,
+        "GENERIC_LIBRARY": 135,
+        "LIBRARY_TYPE": 294,
+        "SORT_REVIEW": 2,
+        "COMPLEX": 3
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 42,
+        "RANGE_INT": 127
+      },
+      "excluded": 13,
+      "sourceErrors": 2061,
+      "testErrors": 4314,
+      "seconds": 1.718
+    },
+    "v02_source_only": {
+      "errors": 2061,
+      "warnings": 139,
+      "changes": 29,
+      "rules": {
+        "IMPORT_REVIEW": 22,
+        "GENERICS": 643,
+        "CHANNEL": 73,
+        "GENERIC_INSTANCE": 985,
+        "GOROUTINE": 18,
+        "STDLIB_API": 11,
+        "GENERIC_INSTANTIATION": 162,
+        "GENERIC_TYPESET": 27,
+        "UNSUPPORTED_TYPE": 3,
+        "RANGE_FUNC": 101,
+        "GENERIC_IMPORT": 4,
+        "LIBRARY_TYPE": 10,
+        "GO_DEPENDENCY": 2
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 21,
+        "RANGE_INT": 8
+      },
+      "excluded": 70,
+      "sourceErrors": 2061,
+      "testErrors": 0,
+      "seconds": 0.766
+    }
+  },
+  {
+    "name": "testify",
+    "historical": {
+      "errors": 321,
+      "warnings": 139,
+      "changes": 25
+    },
+    "v011": {
+      "errors": 321,
+      "warnings": 139,
+      "changes": 25,
+      "rules": {
+        "MODULE_PATH": 3,
+        "IMPORT_REVIEW": 75,
+        "GO_DIRECTIVE": 14,
+        "GENERIC_IMPORT": 1,
+        "GENERIC_LIBRARY": 1,
+        "UNSUPPORTED_TYPE": 66,
+        "CHANNEL": 106,
+        "GOROUTINE": 14,
+        "COMPLEX": 28,
+        "GO_TYPE": 13
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 25
+      },
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 2.354
+    },
+    "v02": {
+      "errors": 334,
+      "warnings": 123,
+      "changes": 23,
+      "rules": {
+        "MODULE_PATH": 3,
+        "IMPORT_REVIEW": 75,
+        "STDLIB_API": 31,
+        "GENERIC_IMPORT": 1,
+        "GENERIC_LIBRARY": 1,
+        "UNSUPPORTED_TYPE": 66,
+        "GO_DIRECTIVE": 7,
+        "CHANNEL": 106,
+        "GOROUTINE": 14,
+        "COMPLEX": 28,
+        "GO_DEPENDENCY": 2
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 23
+      },
+      "excluded": 4,
+      "sourceErrors": 137,
+      "testErrors": 197,
+      "seconds": 2.289
+    },
+    "v02_source_only": {
+      "errors": 137,
+      "warnings": 48,
+      "changes": 11,
+      "rules": {
+        "MODULE_PATH": 3,
+        "IMPORT_REVIEW": 51,
+        "STDLIB_API": 22,
+        "GENERIC_IMPORT": 1,
+        "GENERIC_LIBRARY": 1,
+        "UNSUPPORTED_TYPE": 20,
+        "GO_DIRECTIVE": 5,
+        "CHANNEL": 24,
+        "GOROUTINE": 6,
+        "GO_DEPENDENCY": 2,
+        "COMPLEX": 2
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 11
+      },
+      "excluded": 24,
+      "sourceErrors": 137,
+      "testErrors": 0,
+      "seconds": 2.073
+    }
+  },
+  {
+    "name": "cobra",
+    "historical": {
+      "errors": 73,
+      "warnings": 106,
+      "changes": 12
+    },
+    "v011": {
+      "errors": 73,
+      "warnings": 95,
+      "changes": 12,
+      "rules": {
+        "IMPORT_REVIEW": 59,
+        "GO_TYPE": 8,
+        "GOROUTINE": 2,
+        "GO_DIRECTIVE": 4
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 12
+      },
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 1.009
+    },
+    "v02": {
+      "errors": 78,
+      "warnings": 78,
+      "changes": 12,
+      "rules": {
+        "STDLIB_API": 15,
+        "IMPORT_REVIEW": 56,
+        "GO_DEPENDENCY": 4,
+        "GOROUTINE": 2,
+        "GO_TYPE": 1
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 12
+      },
+      "excluded": 1,
+      "sourceErrors": 51,
+      "testErrors": 27,
+      "seconds": 0.972
+    },
+    "v02_source_only": {
+      "errors": 51,
+      "warnings": 47,
+      "changes": 5,
+      "rules": {
+        "STDLIB_API": 15,
+        "IMPORT_REVIEW": 31,
+        "GO_DEPENDENCY": 4,
+        "GO_TYPE": 1
+      },
+      "changes_by_rule": {
+        "LOCAL_IMPORT": 5
+      },
+      "excluded": 18,
+      "sourceErrors": 51,
+      "testErrors": 0,
+      "seconds": 0.763
+    }
+  },
+  {
+    "name": "resty",
+    "historical": {
+      "errors": 558,
+      "warnings": 285,
+      "changes": 25
+    },
+    "v011": {
+      "errors": 558,
+      "warnings": 290,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 213,
+        "GENERICS": 3,
+        "GENERIC_INSTANCE": 16,
+        "RANGE_INT": 24,
+        "GOROUTINE": 42,
+        "GENERIC_IMPORT": 6,
+        "CHANNEL": 235,
+        "LIBRARY_TYPE": 3,
+        "GENERIC_LIBRARY": 6,
+        "CLEAR_TYPE": 1,
+        "MINMAX_TYPE": 2,
+        "GO_TYPE": 3,
+        "GO_DIRECTIVE": 4
+      },
+      "changes_by_rule": {},
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 3.197
+    },
+    "v02": {
+      "errors": 633,
+      "warnings": 252,
+      "changes": 24,
+      "rules": {
+        "IMPORT_REVIEW": 216,
+        "STDLIB_API": 102,
+        "GENERICS": 3,
+        "GENERIC_INSTANCE": 16,
+        "GOROUTINE": 42,
+        "GENERIC_IMPORT": 6,
+        "CHANNEL": 235,
+        "LIBRARY_TYPE": 3,
+        "GENERIC_LIBRARY": 6,
+        "CLEAR_TYPE": 1,
+        "MINMAX_TYPE": 2,
+        "GO_DEPENDENCY": 1
+      },
+      "changes_by_rule": {
+        "RANGE_INT": 24
+      },
+      "excluded": 1,
+      "sourceErrors": 212,
+      "testErrors": 421,
+      "seconds": 3.15
+    },
+    "v02_source_only": {
+      "errors": 212,
+      "warnings": 90,
+      "changes": 4,
+      "rules": {
+        "IMPORT_REVIEW": 83,
+        "GENERICS": 3,
+        "GENERIC_INSTANCE": 12,
+        "STDLIB_API": 29,
+        "GENERIC_IMPORT": 6,
+        "CHANNEL": 61,
+        "LIBRARY_TYPE": 3,
+        "GENERIC_LIBRARY": 6,
+        "GOROUTINE": 5,
+        "CLEAR_TYPE": 1,
+        "MINMAX_TYPE": 2,
+        "GO_DEPENDENCY": 1
+      },
+      "changes_by_rule": {
+        "RANGE_INT": 4
+      },
+      "excluded": 22,
+      "sourceErrors": 212,
+      "testErrors": 0,
+      "seconds": 1.951
+    }
+  },
+  {
+    "name": "sprig",
+    "historical": {
+      "errors": 86,
+      "warnings": 116,
+      "changes": 0
+    },
+    "v011": {
+      "errors": 86,
+      "warnings": 116,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 65,
+        "GO_TYPE": 21
+      },
+      "changes_by_rule": {},
+      "excluded": 0,
+      "sourceErrors": null,
+      "testErrors": null,
+      "seconds": 2.205
+    },
+    "v02": {
+      "errors": 89,
+      "warnings": 111,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 63,
+        "STDLIB_API": 15,
+        "GO_DEPENDENCY": 11
+      },
+      "changes_by_rule": {},
+      "excluded": 1,
+      "sourceErrors": 65,
+      "testErrors": 24,
+      "seconds": 2.161
+    },
+    "v02_source_only": {
+      "errors": 65,
+      "warnings": 39,
+      "changes": 0,
+      "rules": {
+        "IMPORT_REVIEW": 42,
+        "STDLIB_API": 13,
+        "GO_DEPENDENCY": 10
+      },
+      "changes_by_rule": {},
+      "excluded": 18,
+      "sourceErrors": 65,
+      "testErrors": 0,
+      "seconds": 1.989
+    }
+  }
+]
