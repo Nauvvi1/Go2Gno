@@ -42,3 +42,14 @@ The trusted Go behavior tests verify a subset of migration semantics, not full G
 - strcase replay from earlier source-shaped archive: 13 transformations, 8 warnings, 0 conversion errors, 18/18 Go behavioral tests/subtests (concurrency explicitly excluded).
 - Official GnoVM v1.8.1 execution of v0.3.0: not run locally; Docker/Gno absent. See QA_V03.md for the tester's confirmed manual reference run.
 - Native compatibility path aligned with `package compat`; deployment still pending.
+
+
+## v0.4.0 build verification
+
+- `go test -count=1 -json ./...`: 102 test/subtest pass events, 0 failures.
+- `go test -race ./...`: passed.
+- `go vet ./...`: passed.
+- `node --check internal/webapp/static/app.js`: passed.
+- `bash -n scripts/qa-v04.sh`: passed.
+- Offline corpus replay and targeted behavioral tests: see `QA_V04.md` and `QA_V04_REPLAY.json`.
+- Real network downloads, browser interaction and GnoVM validation not available here. Do not mark the release as GnoVM validated until the external runner confirms it.

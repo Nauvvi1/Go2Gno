@@ -17,7 +17,7 @@ import (
 )
 
 const MaxArchive = 32 << 20
-const MaxOutputFiles = 2*converter.MaxFiles + 2
+const MaxOutputFiles = 3*converter.MaxFiles + 2
 const MaxOutputBytes = 32 << 20
 
 var repoPart = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,100}$`)
@@ -42,9 +42,23 @@ func RepoURL(raw string) (string, error) {
 	return "https://api.github.com/repos/" + p[0] + "/" + p[1] + "/zipball", nil
 }
 func FetchGitHub(ctx context.Context, raw string) ([]converter.File, error) {
+	return FetchGitHubRevision(ctx, raw, "")
+}
+
+// Pin imports to a verified GitHub commit prefix when performing repeatable QA.
+func FetchGitHubRevision(ctx context.Context, raw, requested string) ([]converter.File, error) {
 	link, e := RepoURL(raw)
 	if e != nil {
 		return nil, e
+	}
+	if requested != "" {
+		if !regexp.MustCompile(`^[0-9a-fA-F]{7,40}$`).MatchString(requested) {
+			return nil, fmt.Errorf("revision must be a Git commit hash (7–40 hex digits)")
+		}
+	}
+	requestLink := link
+	if requested != "" {
+		requestLink += "/" + requested
 	}
 	cl := http.Client{Timeout: 60 * time.Second, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		if len(via) > 4 || r.URL.Scheme != "https" || (r.URL.Host != "codeload.github.com" && r.URL.Host != "api.github.com") || r.URL.User != nil {
@@ -52,11 +66,11 @@ func FetchGitHub(ctx context.Context, raw string) ([]converter.File, error) {
 		}
 		return nil
 	}}
-	q, e := http.NewRequestWithContext(ctx, "GET", link, nil)
+	q, e := http.NewRequestWithContext(ctx, "GET", requestLink, nil)
 	if e != nil {
 		return nil, e
 	}
-	q.Header.Set("User-Agent", "Go2Gno/0.3.0")
+	q.Header.Set("User-Agent", "Go2Gno/0.4.0")
 	res, e := cl.Do(q)
 	if e != nil {
 		return nil, fmt.Errorf("GitHub import: %w", e)
@@ -83,6 +97,9 @@ func FetchGitHub(ctx context.Context, raw string) ([]converter.File, error) {
 				revision = candidate
 			}
 		}
+	}
+	if requested != "" && (revision == "" || !(strings.HasPrefix(strings.ToLower(requested), strings.ToLower(revision)) || strings.HasPrefix(strings.ToLower(revision), strings.ToLower(requested)))) {
+		return nil, fmt.Errorf("GitHub archive revision %q does not match requested %q", revision, requested)
 	}
 	repo := "https://github.com/" + strings.TrimSuffix(strings.TrimPrefix(link, "https://api.github.com/repos/"), "/zipball")
 	meta, _ := json.MarshalIndent(map[string]string{"url": repo, "revision": revision}, "", "  ")

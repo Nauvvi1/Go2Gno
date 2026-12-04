@@ -1,8 +1,10 @@
 package converter
 
 import (
-	"fmt"
+	"go/build"
+	"go/version"
 	"path"
+	"runtime"
 	"strings"
 )
 
@@ -38,11 +40,27 @@ func packageImportPath(dir string, modules map[string]string) string {
 	return "migration.local/project/" + dir
 }
 
-// Pin the input build profile to the supported Go 1.23 analyzer regardless of host toolchain.
+// Use the toolchain that built the analyzer; do not pretend to type-check newer Go semantics.
 func releaseTags() []string {
-	r := []string{}
-	for i := 1; i <= 23; i++ {
-		r = append(r, fmt.Sprintf("go1.%d", i))
+	return append([]string(nil), build.Default.ReleaseTags...)
+}
+
+func analyzerVersion() string {
+	v := version.Lang(runtime.Version())
+	if v == "" {
+		return "go1.23"
 	}
-	return r
+	return v
+}
+func requiredGo(src string) string {
+	for _, line := range strings.Split(src, "\n") {
+		p := strings.Fields(line)
+		if len(p) >= 2 && p[0] == "go" {
+			v := "go" + p[1]
+			if version.IsValid(v) {
+				return v
+			}
+		}
+	}
+	return ""
 }

@@ -47,7 +47,7 @@ func main() {
 	case "convert":
 		e = convert(os.Args[2:])
 	case "version", "--version":
-		fmt.Println("go2gno 0.3.0")
+		fmt.Println("go2gno 0.4.0")
 	case "help", "-h", "--help":
 		usage()
 	default:
@@ -59,7 +59,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("Go2Gno 0.3.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-architecture auto|pure|realm] [-build-tags appengine,safe,noasm] [-validate] [-skip-tests] [-exclude-tests file_test.go] [-validator docker|local] <file|directory|zip|github-url>\n  go2gno version")
+	fmt.Println("Go2Gno 0.4.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-architecture auto|pure|realm] [-build-tags appengine,safe,noasm] [-validate] [-packages .,subdir] [-exclude-functions file_test.go:TestName] [-closed-world] [-prune-unused-generics] [-fetch-deps] [-save-source input.zip] [-revision commit] [-skip-tests] [-exclude-tests file_test.go] [-validator docker|local] <file|directory|zip|github-url>\n  go2gno version")
 }
 func serve(args []string) error {
 	f := flag.NewFlagSet("serve", flag.ContinueOnError)
@@ -142,6 +142,13 @@ func convert(args []string) error {
 	check := f.Bool("validate", false, "run official Gno lint/test")
 	skipTests := f.Bool("skip-tests", false, "exclude tests from migration and preserve originals")
 	excludeTests := f.String("exclude-tests", "", "comma-separated relative _test.go paths to preserve but exclude")
+	include := f.String("packages", "", "comma-separated exact package directories, . for root")
+	excludeFuncs := f.String("exclude-functions", "", "comma-separated relative _test.go:FunctionName")
+	closed := f.Bool("closed-world", false, "specialize exported generic functions for observed uses; changes public API")
+	fetchDeps := f.Bool("fetch-deps", false, "download checksum-pinned dependency packages from Go proxy")
+	revision := f.String("revision", "", "pin GitHub import to commit hash")
+	prune := f.Bool("prune-unused-generics", false, "explicitly omit uninstantiated generic declarations in closed-world groups, retaining originals")
+	snapshot := f.String("save-source", "", "save original imported source ZIP for reproducible QA")
 	mode := f.String("validator", "docker", "docker or local (trusted code only)")
 	if e := f.Parse(args); e != nil {
 		return e
@@ -152,7 +159,16 @@ func convert(args []string) error {
 	if *mode != "docker" && *mode != "local" {
 		return fmt.Errorf("invalid validator mode")
 	}
-	files, e := readInput(f.Arg(0))
+	var files []converter.File
+	var e error
+	if *revision != "" {
+		if !strings.HasPrefix(f.Arg(0), "https://github.com/") {
+			return fmt.Errorf("revision requires a GitHub URL")
+		}
+		files, e = projectio.FetchGitHubRevision(context.Background(), f.Arg(0), *revision)
+	} else {
+		files, e = readInput(f.Arg(0))
+	}
 	if e != nil {
 		return e
 	}
@@ -168,7 +184,45 @@ func convert(args []string) error {
 			tags = append(tags, tag)
 		}
 	}
-	r, e := converter.Convert(converter.Request{Files: files, Module: *mod, Architecture: *architecture, BuildTags: tags, SkipTests: *skipTests, ExcludeTests: excluded})
+	split := func(s string) []string {
+		var a []string
+		for _, v := range strings.Split(s, ",") {
+			if v = strings.TrimSpace(v); v != "" {
+				a = append(a, v)
+			}
+		}
+		return a
+	}
+	if *fetchDeps {
+		bundle, e := projectio.BundleDependencies(context.Background(), files, split(*include), *skipTests)
+		if e != nil {
+			return fmt.Errorf("dependency import: %w", e)
+		}
+		files = bundle.Files
+		*include = strings.Join(bundle.Packages, ",")
+		for _, dep := range bundle.Dependencies {
+			fmt.Fprintf(os.Stderr, "Bundled %s@%s (%s)\n", dep.Module, dep.Version, dep.Sum)
+		}
+	}
+	if *snapshot != "" {
+		b, e := projectio.WriteZip(files)
+		if e != nil {
+			return e
+		}
+		f, e := os.OpenFile(*snapshot, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+		if e != nil {
+			return e
+		}
+		_, e = f.Write(b)
+		ce := f.Close()
+		if e != nil {
+			return e
+		}
+		if ce != nil {
+			return ce
+		}
+	}
+	r, e := converter.Convert(converter.Request{Files: files, IncludePackages: split(*include), ExcludeFunctions: split(*excludeFuncs), ClosedWorld: *closed, PruneUnusedGenerics: *prune, Module: *mod, Architecture: *architecture, BuildTags: tags, SkipTests: *skipTests, ExcludeTests: excluded})
 	if e != nil {
 		return e
 	}

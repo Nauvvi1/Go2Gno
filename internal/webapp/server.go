@@ -62,7 +62,7 @@ func HandlerWithWorkers(v *validator.Runner, workers int) http.Handler {
 	mux := http.NewServeMux()
 	gate := newAdmission(workers)
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
-		send(w, 200, map[string]any{"status": "ok", "version": "0.3.0", "maxFiles": converter.MaxFiles, "maxSourceBytes": converter.MaxBytes, "maxArchiveBytes": projectio.MaxArchive, "workers": cap(gate.running), "active": len(gate.running), "queued": max(0, len(gate.pending)-len(gate.running)), "validator": v.Available(), "validationMode": v.Mode})
+		send(w, 200, map[string]any{"status": "ok", "version": "0.4.0", "maxFiles": converter.MaxFiles, "maxSourceBytes": converter.MaxBytes, "maxArchiveBytes": projectio.MaxArchive, "workers": cap(gate.running), "active": len(gate.running), "queued": max(0, len(gate.pending)-len(gate.running)), "validator": v.Available(), "validationMode": v.Mode})
 	})
 	mux.HandleFunc("POST /api/convert", func(w http.ResponseWriter, r *http.Request) {
 		var q converter.Request
@@ -95,6 +95,22 @@ func HandlerWithWorkers(v *validator.Runner, workers int) http.Handler {
 			return
 		}
 		send(w, 200, map[string]any{"files": files})
+	})
+	mux.HandleFunc("POST /api/import/deps", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Files     []converter.File `json:"files"`
+			Packages  []string         `json:"packages"`
+			SkipTests bool             `json:"skipTests"`
+		}
+		if !decode(w, r, &q, 64<<20) {
+			return
+		}
+		bundle, e := projectio.BundleDependencies(r.Context(), q.Files, q.Packages, q.SkipTests)
+		if e != nil {
+			fail(w, 400, e)
+			return
+		}
+		send(w, 200, bundle)
 	})
 	mux.HandleFunc("POST /api/import/zip", func(w http.ResponseWriter, r *http.Request) {
 		r.Body = http.MaxBytesReader(w, r.Body, projectio.MaxArchive)
@@ -153,7 +169,7 @@ func HandlerWithWorkers(v *validator.Runner, workers int) http.Handler {
 				fail(w, 500, fmt.Errorf("internal conversion error"))
 			}
 		}()
-		if r.Method == "POST" && (r.URL.Path == "/api/convert" || r.URL.Path == "/api/import/github" || r.URL.Path == "/api/import/zip" || r.URL.Path == "/api/export") {
+		if r.Method == "POST" && (r.URL.Path == "/api/convert" || r.URL.Path == "/api/import/github" || r.URL.Path == "/api/import/zip" || r.URL.Path == "/api/import/deps" || r.URL.Path == "/api/export") {
 			release, ok := gate.acquire(r.Context())
 			if !ok {
 				w.Header().Set("Retry-After", "3")

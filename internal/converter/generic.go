@@ -231,7 +231,7 @@ func specializeGroups(req Request, fs *token.FileSet, groups map[string]*group, 
 	total := 0
 	for i, f := range files {
 		if len(changes[f.Name]) > 0 || appended[f.Name] != "" {
-			files[i].Content = patched(f.Content, changes[f.Name]) + appended[f.Name] + "\n"
+			files[i].Content = pruneUnusedCmp(patched(f.Content, changes[f.Name]) + appended[f.Name] + "\n")
 		}
 		total += len(files[i].Content)
 	}

@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"go/types"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -29,7 +30,7 @@ type genericVariant struct {
 	text []string
 }
 
-func specializeStructured(req Request, fs *token.FileSet, groups map[string]*group, keys []string, sources map[string]string, used map[*group]map[string]bool) (Request, []specialization) {
+func planStructured(req Request, fs *token.FileSet, groups map[string]*group, keys []string, sources map[string]string, used map[*group]map[string]bool) (map[string][]edit, map[string]string, []specialization) {
 	changes := map[string][]edit{}
 	appended := map[string]string{}
 	var notes []specialization
@@ -84,7 +85,9 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 							valid = false
 							continue
 						}
-						if _, ok := ts.Type.(*ast.StructType); !ok {
+						// Defined maps, slices, arrays and method-only interfaces are also
+						// valid concrete types. Type-set interfaces are constraints, not values.
+						if it, ok := named.Underlying().(*types.Interface); ok && !it.IsMethodSet() {
 							valid = false
 							continue
 						}
@@ -146,11 +149,11 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 		// Preserve the original exported generic API unless the caller opted into
 		// structured specialization by using a generic type in this closed package.
 		if !hasType {
-			if len(ordered) < 2 {
+			if len(ordered) < 2 && !req.ClosedWorld {
 				continue
 			}
 			for _, u := range ordered {
-				if u.name.IsExported() {
+				if u.name.IsExported() && !req.ClosedWorld {
 					valid = false
 				}
 			}
@@ -222,7 +225,7 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 			// Generic function values are left unsupported, unlike type instantiations.
 			if _, ok := target.node.(*ast.FuncDecl); ok {
 				call, ok := parents[n].(*ast.CallExpr)
-				if !ok || call.Fun != n {
+				if (!ok || call.Fun != n) && !req.ClosedWorld {
 					valid = false
 					break
 				}
@@ -265,16 +268,92 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 			continue
 		}
 		bypos := func(a []ref) { sort.Slice(a, func(i, j int) bool { return a[i].id.Pos() < a[j].id.Pos() }) }
-		bypos(roots)
-		for _, a := range refs {
+		outermost := func(a []ref) []ref {
 			bypos(a)
+			var out []ref
+			var end token.Pos
+			for _, r := range a {
+				if r.node.Pos() < end {
+					continue
+				}
+				out = append(out, r)
+				end = r.node.End()
+			}
+			return out
+		}
+		roots = outermost(roots)
+		for u, a := range refs {
+			refs[u] = outermost(a)
 		}
 		// Concrete type arguments: basic types, package-local named non-generic types,
-		// slices, maps, arrays, pointers. Nested generic types are left as blockers.
+		// slices, maps, arrays, pointers, and instantiated named types in this component.
 		st := state{pkg: g.pkg}
 		var substitute func(types.Type, map[*types.TypeParam]types.Type) (types.Type, bool)
 		substitute = func(t types.Type, env map[*types.TypeParam]types.Type) (types.Type, bool) {
-			switch x := t.(type) {
+			switch x := types.Unalias(t).(type) {
+			case *types.Named:
+				if x.TypeArgs().Len() == 0 {
+					if _, ok := st.typeText(x); ok {
+						return x, true
+					}
+					return nil, false
+				}
+				if units[x.Origin().Obj()] == nil {
+					return nil, false
+				}
+				var args []types.Type
+				for i := 0; i < x.TypeArgs().Len(); i++ {
+					a, ok := substitute(x.TypeArgs().At(i), env)
+					if !ok {
+						return nil, false
+					}
+					args = append(args, a)
+				}
+				v, e := types.Instantiate(nil, x.Origin(), args, true)
+				return v, e == nil
+			case *types.Struct:
+				var fields []*types.Var
+				var tags []string
+				for i := 0; i < x.NumFields(); i++ {
+					f := x.Field(i)
+					if f.Embedded() {
+						return nil, false
+					}
+					v, ok := substitute(f.Type(), env)
+					if !ok {
+						return nil, false
+					}
+					fields = append(fields, types.NewField(f.Pos(), f.Pkg(), f.Name(), v, false))
+					tags = append(tags, x.Tag(i))
+				}
+				return types.NewStruct(fields, tags), true
+			case *types.Interface:
+				if x.NumMethods() == 0 && x.IsMethodSet() {
+					return x, true
+				}
+				return nil, false
+			case *types.Signature:
+				if x.TypeParams().Len() != 0 || x.Recv() != nil {
+					return nil, false
+				}
+				tuple := func(a *types.Tuple) (*types.Tuple, bool) {
+					var vars []*types.Var
+					for i := 0; i < a.Len(); i++ {
+						v := a.At(i)
+						t, ok := substitute(v.Type(), env)
+						if !ok {
+							return nil, false
+						}
+						vars = append(vars, types.NewVar(v.Pos(), v.Pkg(), "", t))
+					}
+					return types.NewTuple(vars...), true
+				}
+				p, ok := tuple(x.Params())
+				r, ok2 := tuple(x.Results())
+				if ok && ok2 {
+					return types.NewSignatureType(nil, nil, nil, p, r, x.Variadic()), true
+				}
+				return nil, false
 			case *types.TypeParam:
 				v, ok := env[x]
 				return v, ok
@@ -315,20 +394,119 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 		for n := range used[g] {
 			names[n] = true
 		}
-		variant := func(u *genericUnit, in types.Instance, env map[*types.TypeParam]types.Type) *genericVariant {
-			if in.TypeArgs.Len() != len(u.params) {
+		typeArgs := func(l *types.TypeList) []types.Type {
+			a := make([]types.Type, l.Len())
+			for i := range a {
+				a[i] = l.At(i)
+			}
+			return a
+		}
+		var variant func(*genericUnit, []types.Type, map[*types.TypeParam]types.Type) *genericVariant
+		var render func(types.Type) (string, bool)
+		depth := 0
+		render = func(t types.Type) (string, bool) {
+			depth++
+			defer func() { depth-- }()
+			if depth > 32 {
+				return "", false
+			}
+			switch x := types.Unalias(t).(type) {
+			case *types.Named:
+				if x.TypeArgs().Len() > 0 {
+					u := units[x.Origin().Obj()]
+					if u == nil {
+						return "", false
+					}
+					v := variant(u, typeArgs(x.TypeArgs()), nil)
+					if v == nil {
+						return "", false
+					}
+					return v.name, true
+				}
+			case *types.Struct:
+				var fields []string
+				for i := 0; i < x.NumFields(); i++ {
+					f := x.Field(i)
+					if f.Embedded() {
+						return "", false
+					}
+					t, ok := render(f.Type())
+					if !ok {
+						return "", false
+					}
+					s := f.Name() + " " + t
+					if x.Tag(i) != "" {
+						s += " " + strconv.Quote(x.Tag(i))
+					}
+					fields = append(fields, s)
+				}
+				return "struct{" + strings.Join(fields, ";") + "}", true
+			case *types.Interface:
+				if x.NumMethods() == 0 && x.IsMethodSet() {
+					return "interface{}", true
+				}
+				return "", false
+			case *types.Signature:
+				tuple := func(a *types.Tuple, variadic bool) (string, bool) {
+					var texts []string
+					for i := 0; i < a.Len(); i++ {
+						t := a.At(i).Type()
+						prefix := ""
+						if variadic && i == a.Len()-1 {
+							sl, ok := t.(*types.Slice)
+							if !ok {
+								return "", false
+							}
+							t = sl.Elem()
+							prefix = "..."
+						}
+						txt, ok := render(t)
+						if !ok {
+							return "", false
+						}
+						texts = append(texts, prefix+txt)
+					}
+					return strings.Join(texts, ","), true
+				}
+				p, ok := tuple(x.Params(), x.Variadic())
+				r, ok2 := tuple(x.Results(), false)
+				if !ok || !ok2 {
+					return "", false
+				}
+				if r != "" {
+					r = " (" + r + ")"
+				}
+				return "func(" + p + ")" + r, true
+			case *types.Slice:
+				a, ok := render(x.Elem())
+				return "[]" + a, ok
+			case *types.Pointer:
+				a, ok := render(x.Elem())
+				return "*" + a, ok
+			case *types.Array:
+				a, ok := render(x.Elem())
+				return fmt.Sprintf("[%d]%s", x.Len(), a), ok
+			case *types.Map:
+				a, ok := render(x.Key())
+				b, ok2 := render(x.Elem())
+				return "map[" + a + "]" + b, ok && ok2
+			}
+			return st.typeText(t)
+		}
+		variant = func(u *genericUnit, input []types.Type, env map[*types.TypeParam]types.Type) *genericVariant {
+			if len(input) != len(u.params) {
 				valid = false
 				return nil
 			}
 			var args []types.Type
 			var texts []string
-			for i := 0; i < in.TypeArgs.Len(); i++ {
-				t, ok := substitute(in.TypeArgs.At(i), env)
+			for _, arg := range input {
+				t, ok := substitute(arg, env)
 				if !ok {
 					valid = false
 					return nil
 				}
-				text, ok := st.typeText(t)
+				text, ok := render(t)
 				if !ok {
 					valid = false
 					return nil
@@ -349,7 +527,7 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 			if v := u.variants[key]; v != nil {
 				return v
 			}
-			if len(queue) >= 64 || len(u.variants) >= 16 {
+			if len(queue) >= 256 || len(u.variants) >= 32 {
 				valid = false
 				return nil
 			}
@@ -371,7 +549,7 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 		localAppend := map[string]string{}
 		size := 0
 		for _, r := range roots {
-			v := variant(r.target, r.in, nil)
+			v := variant(r.target, typeArgs(r.in.TypeArgs), nil)
 			if !valid {
 				break
 			}
@@ -407,7 +585,7 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 					covered = append(covered, u.remove)
 				}
 				for _, r := range refs[u] {
-					v := variant(r.target, r.in, env)
+					v := variant(r.target, typeArgs(r.in.TypeArgs), env)
 					if !valid {
 						break
 					}
@@ -459,7 +637,7 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 						valid = false
 						break
 					}
-					txt, ok := st.typeText(t)
+					txt, ok := render(t)
 					if !ok {
 						valid = false
 						break
@@ -482,7 +660,7 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 			continue
 		}
 		for _, u := range ordered {
-			if len(u.variants) == 0 {
+			if len(u.variants) == 0 && !req.PruneUnusedGenerics {
 				valid = false
 				break
 			}
@@ -498,6 +676,9 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 			}
 			notes = append(notes, specialization{fs.Position(u.name.Pos()).Filename, fs.Position(u.name.Pos()), len(u.variants), u.name.Name})
 		}
+		for n := range names {
+			used[g][n] = true
+		}
 		for f, e := range localChanges {
 			changes[f] = append(changes[f], e...)
 		}
@@ -505,21 +686,5 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 			appended[f] += a
 		}
 	}
-	if len(notes) == 0 {
-		return req, nil
-	}
-	files := append([]File(nil), req.Files...)
-	total := 0
-	for i, f := range files {
-		if len(changes[f.Name]) > 0 || appended[f.Name] != "" {
-			files[i].Content = patched(f.Content, changes[f.Name]) + appended[f.Name] + "\n"
-		}
-		total += len(files[i].Content)
-	}
-	if total > MaxBytes {
-		return req, nil
-	}
-	req.Files = files
-	req.specialized = true
-	return req, notes
+	return changes, appended, notes
 }

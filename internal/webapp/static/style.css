@@ -4,3 +4,6 @@
 
 #settings-form textarea{display:block;width:100%;resize:vertical;min-height:72px;margin:6px 0 12px;border:1px solid #343943;border-radius:6px;background:#14171c;color:#e3e7ed;padding:9px;font:inherit}#settings-form input[type=checkbox]{width:auto;margin-right:6px}
 #settings-form select{display:block;width:100%;margin:7px 0 15px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--editor);color:var(--text);transition:border-color .18s,background .18s}#settings-form select:focus{border-color:var(--go)}
+
+/* Scoped migration controls */
+dialog{max-height:85vh;overflow:auto}#modal-body .scope-row{display:flex;align-items:center;gap:8px;margin:6px 0;cursor:pointer}#modal-body .scope-row input{width:auto;accent-color:#69c8e5;flex:0 0 auto}#modal-body .scope-row svg{width:16px;height:16px;flex:0 0 auto;color:#69c8e5}.scope-row span{overflow-wrap:anywhere}.scope-list{max-height:144px;overflow:auto;border:1px solid #41464f;border-radius:7px;padding:8px 10px;background:#15171b}

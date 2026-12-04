@@ -87,6 +87,8 @@ func (s *state) rangeInt(v *ast.RangeStmt, t types.Type) bool {
 
 func unsupportedAPI(pkg, name string) bool {
 	switch pkg {
+	case "testing":
+		return name == "AllocsPerRun"
 	case "sort":
 		return name == "Slice" || name == "SliceStable" || name == "SliceIsSorted" || name == "Find"
 	case "time":
