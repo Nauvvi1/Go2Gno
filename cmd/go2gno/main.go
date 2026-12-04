@@ -1,0 +1,182 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"go/build"
+	"go2gno/internal/converter"
+	"go2gno/internal/projectio"
+	"go2gno/internal/validator"
+	"go2gno/internal/webapp"
+	"io/fs"
+	"log"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+func main() {
+	// Trimpath release binaries do not embed GOROOT. Discover the installed Go
+	// toolchain once, so the standard-library type importer works after relocation.
+	if build.Default.GOROOT == "" {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		cmd := exec.CommandContext(ctx, "go", "env", "GOROOT")
+		cmd.Env = append(os.Environ(), "GOTOOLCHAIN=local", "GOWORK=off")
+		if b, e := cmd.Output(); e == nil {
+			root := strings.TrimSpace(string(b))
+			if info, e := os.Stat(filepath.Join(root, "src")); e == nil && info.IsDir() {
+				build.Default.GOROOT = root
+			}
+		}
+		cancel()
+	}
+	if len(os.Args) < 2 {
+		usage()
+		return
+	}
+	var e error
+	switch os.Args[1] {
+	case "serve":
+		e = serve(os.Args[2:])
+	case "convert":
+		e = convert(os.Args[2:])
+	case "version", "--version":
+		fmt.Println("go2gno 0.1.0")
+	case "help", "-h", "--help":
+		usage()
+	default:
+		e = fmt.Errorf("unknown command %q", os.Args[1])
+	}
+	if e != nil {
+		fmt.Fprintln(os.Stderr, e)
+		os.Exit(1)
+	}
+}
+func usage() {
+	fmt.Println("Go2Gno 0.1.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-validate] [-validator docker|local] <file|directory|zip|github-url>\n  go2gno version")
+}
+func serve(args []string) error {
+	f := flag.NewFlagSet("serve", flag.ContinueOnError)
+	addr := f.String("addr", "127.0.0.1:8080", "listen address")
+	mode := f.String("validator", "docker", "docker or off")
+	if e := f.Parse(args); e != nil {
+		return e
+	}
+	if *mode != "docker" && *mode != "off" {
+		return errors.New("server permits docker or off only; local validation is CLI-only")
+	}
+	s := http.Server{Addr: *addr, Handler: webapp.Handler(validator.New(*mode)), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 35 * time.Second, WriteTimeout: 120 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 16}
+	log.Printf("Go2Gno listening on http://%s", *addr)
+	return s.ListenAndServe()
+}
+func readInput(src string) ([]converter.File, error) {
+	if strings.HasPrefix(src, "https://github.com/") {
+		return projectio.FetchGitHub(context.Background(), src)
+	}
+	st, e := os.Stat(src)
+	if e != nil {
+		return nil, e
+	}
+	if !st.IsDir() {
+		if st.Size() > projectio.MaxArchive {
+			return nil, fmt.Errorf("input too large")
+		}
+		b, e := os.ReadFile(src)
+		if e != nil {
+			return nil, e
+		}
+		if strings.HasSuffix(src, ".zip") {
+			return projectio.ReadZip(b, false)
+		}
+		return []converter.File{{Name: filepath.Base(src), Content: string(b)}}, nil
+	}
+	out := []converter.File{}
+	total := 0
+	e = filepath.WalkDir(src, func(p string, d fs.DirEntry, e error) error {
+		if e != nil {
+			return e
+		}
+		if d.IsDir() {
+			if p != src && (strings.HasPrefix(d.Name(), ".") || d.Name() == "vendor" || d.Name() == "testdata" || d.Name() == "node_modules") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !d.Type().IsRegular() || (!strings.HasSuffix(p, ".go") && d.Name() != "go.mod") {
+			return nil
+		}
+		info, e := d.Info()
+		if e != nil {
+			return e
+		}
+		if info.Size() > int64(converter.MaxBytes-total) || len(out) >= converter.MaxFiles {
+			return fmt.Errorf("source too large")
+		}
+		b, e := os.ReadFile(p)
+		if e != nil {
+			return e
+		}
+		total += len(b)
+		rel, _ := filepath.Rel(src, p)
+		out = append(out, converter.File{Name: filepath.ToSlash(rel), Content: string(b)})
+		return nil
+	})
+	return out, e
+}
+func convert(args []string) error {
+	f := flag.NewFlagSet("convert", flag.ContinueOnError)
+	out := f.String("out", "migrated", "new output directory")
+	mod := f.String("module", converter.DefaultModule, "Gno package path")
+	check := f.Bool("validate", false, "run official Gno lint/test")
+	mode := f.String("validator", "docker", "docker or local (trusted code only)")
+	if e := f.Parse(args); e != nil {
+		return e
+	}
+	if f.NArg() != 1 {
+		return fmt.Errorf("specify one input path or GitHub URL")
+	}
+	if *mode != "docker" && *mode != "local" {
+		return fmt.Errorf("invalid validator mode")
+	}
+	files, e := readInput(f.Arg(0))
+	if e != nil {
+		return e
+	}
+	r, e := converter.Convert(converter.Request{Files: files, Module: *mod})
+	if e != nil {
+		return e
+	}
+	if *check {
+		r.Validation = validator.New(*mode).Validate(context.Background(), r)
+	}
+	if e = os.Mkdir(*out, 0755); e != nil {
+		return fmt.Errorf("output must be a new directory: %w", e)
+	}
+	for _, file := range r.Files {
+		n := filepath.Join(*out, filepath.FromSlash(file.Name))
+		if e = os.MkdirAll(filepath.Dir(n), 0755); e != nil {
+			return e
+		}
+		if e = os.WriteFile(n, []byte(file.Content), 0644); e != nil {
+			return e
+		}
+	}
+	b, _ := json.MarshalIndent(r, "", "  ")
+	if e = os.WriteFile(filepath.Join(*out, "go2gno-report.json"), b, 0644); e != nil {
+		return e
+	}
+	for _, d := range r.Diagnostics {
+		fmt.Printf("%s:%d:%d [%s] %s\n", d.File, d.Line, d.Column, d.Severity, d.Message)
+	}
+	fmt.Printf("%d changes, %d warnings, %d errors; validation: %s\nOutput: %s\n", r.Changes, r.Warnings, r.Errors, r.Validation.Status, *out)
+	if r.Errors > 0 || (*check && r.Validation.Status != "passed") {
+		return fmt.Errorf("migration requires review; draft files were exported")
+	}
+	return nil
+}

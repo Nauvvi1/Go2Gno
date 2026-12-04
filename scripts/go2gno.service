@@ -1,0 +1,16 @@
+[Unit]
+Description=Go2Gno migration workbench
+After=network-online.target
+[Service]
+User=go2gno
+Group=go2gno
+ExecStart=/usr/local/bin/go2gno serve -addr 127.0.0.1:8080 -validator off
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+MemoryMax=768M
+TasksMax=128
+[Install]
+WantedBy=multi-user.target
