@@ -3,3 +3,4 @@
 .diag-summary{padding:10px 14px;font-size:12px;line-height:1.75;color:var(--muted,#a4acb5);border-bottom:1px solid var(--border,#30353b)}.diag-summary summary{cursor:pointer;color:inherit;font-weight:600}.diag-summary div{overflow-wrap:anywhere}
 
 #settings-form textarea{display:block;width:100%;resize:vertical;min-height:72px;margin:6px 0 12px;border:1px solid #343943;border-radius:6px;background:#14171c;color:#e3e7ed;padding:9px;font:inherit}#settings-form input[type=checkbox]{width:auto;margin-right:6px}
+#settings-form select{display:block;width:100%;margin:7px 0 15px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--editor);color:var(--text);transition:border-color .18s,background .18s}#settings-form select:focus{border-color:var(--go)}

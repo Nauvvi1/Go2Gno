@@ -32,3 +32,13 @@ The trusted Go behavior tests verify a subset of migration semantics, not full G
 - Controlled replay of all 15 supplied converted archives with both binaries: completed. See QA_V02.md.
 - strcase: 18 original functional tests passed in Go after automatic adaptation and explicit concurrency-test exclusion. This does not constitute a GnoVM test.
 - Official Gno v1.8.1: configuration and CI updated. Docker/Gno absent locally, DNS blocked, release binary download failed. Actual Gno lint/test and Testnet publication not performed. Browser interaction and sustained VPS load not verified.
+
+## v0.3.0
+
+- `go test -count=1 -json ./...`: 87 tests/subtests passed, zero failed.
+- `go test -race -count=1 ./...`: all packages passed.
+- `go vet ./...`, `node --check internal/webapp/static/app.js`: passed.
+- Regression: root package path, local imports, architecture selection, global mutation blocker, generic structs/constructors/methods, nested private functions, unsupported generic cases, `testing.TB`, opt-in build tags, writable validation scratch and log parsing.
+- strcase replay from earlier source-shaped archive: 13 transformations, 8 warnings, 0 conversion errors, 18/18 Go behavioral tests/subtests (concurrency explicitly excluded).
+- Official GnoVM v1.8.1 execution of v0.3.0: not run locally; Docker/Gno absent. See QA_V03.md for the tester's confirmed manual reference run.
+- Native compatibility path aligned with `package compat`; deployment still pending.

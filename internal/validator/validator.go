@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -45,11 +46,17 @@ func (r *Runner) Available() bool {
 	return e == nil
 }
 
-type limited struct{ b strings.Builder }
+type limited struct {
+	b         strings.Builder
+	truncated bool
+}
 
 func (l *limited) Write(p []byte) (int, error) {
 	n := len(p)
-	if remain := 32768 - l.b.Len(); remain > 0 {
+	if n > 131072-l.b.Len() {
+		l.truncated = true
+	}
+	if remain := 131072 - l.b.Len(); remain > 0 {
 		if len(p) > remain {
 			p = p[:remain]
 		}
@@ -82,7 +89,16 @@ func (r *Runner) Validate(ctx context.Context, result converter.Result) converte
 		return v
 	}
 	defer os.RemoveAll(dir)
-	os.Chmod(dir, 0755)
+	// Keep the host parent private. Only the disposable child tree is mounted.
+	dir = filepath.Join(dir, "src")
+	if e = os.Mkdir(dir, 0700); e != nil {
+		v.Output = e.Error()
+		return v
+	}
+	if e = os.Chmod(dir, 0777); e != nil {
+		v.Output = e.Error()
+		return v
+	}
 	dirs := []string{}
 	for _, f := range result.Files {
 		if !converter.SafePath(f.Name) {
@@ -98,9 +114,25 @@ func (r *Runner) Validate(ctx context.Context, result converter.Result) converte
 			v.Output = e.Error()
 			return v
 		}
+		if e = os.Chmod(n, 0666); e != nil {
+			v.Output = e.Error()
+			return v
+		}
 		if path.Base(f.Name) == "gnomod.toml" {
 			dirs = append(dirs, path.Dir(f.Name))
 		}
+	}
+	if e = filepath.WalkDir(dir, func(p string, d os.DirEntry, e error) error {
+		if e != nil {
+			return e
+		}
+		if d.IsDir() {
+			return os.Chmod(p, 0777)
+		}
+		return nil
+	}); e != nil {
+		v.Output = e.Error()
+		return v
 	}
 	if len(dirs) == 0 || len(dirs) > 12 {
 		v.Status = "blocked"
@@ -114,17 +146,22 @@ func (r *Runner) Validate(ctx context.Context, result converter.Result) converte
 	v.Status = "passed"
 	for _, d := range dirs {
 		for _, action := range []string{"lint", "test"} {
-			fmt.Fprintf(log, "\n$ gno %s .   [%s]\n", action, d)
+			args := []string{action, "."}
+			if action == "test" {
+				args = append(args, "-v")
+			}
+			fmt.Fprintf(log, "\n$ gno %s   [%s]\n", strings.Join(args, " "), d)
 			var cmd *exec.Cmd
 			name := ""
 			if r.Mode == "local" {
-				cmd = exec.CommandContext(ctx, "gno", action, ".")
+				cmd = exec.CommandContext(ctx, "gno", args...)
 				cmd.Dir = filepath.Join(dir, d)
 			} else {
 				var id [12]byte
 				rand.Read(id[:])
 				name = "go2gno-" + hex.EncodeToString(id[:])
-				cmd = exec.CommandContext(ctx, "docker", "run", "--rm", "--pull=never", "--name", name, "--network=none", "--memory=384m", "--memory-swap=384m", "--cpus=1", "--pids-limit=64", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m", "--user=65534:65534", "-e", "HOME=/tmp", "-e", "GNOHOME=/tmp/gnohome", "-e", "GOMAXPROCS=2", "--mount", "type=bind,src="+dir+",dst=/src,readonly", "-w", path.Join("/src", d), r.Image, action, ".")
+				cmd = exec.CommandContext(ctx, "docker", "run", "--rm", "--pull=never", "--name", name, "--network=none", "--memory=512m", "--memory-swap=512m", "--cpus=1", "--pids-limit=64", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m", "--user=65534:65534", "-e", "HOME=/tmp", "-e", "GNOHOME=/tmp/gnohome", "-e", "GOMAXPROCS=2", "--mount", "type=bind,src="+dir+",dst=/src", "-w", path.Join("/src", d), r.Image)
+				cmd.Args = append(cmd.Args, args...)
 			}
 			cmd.Stdout = log
 			cmd.Stderr = log
@@ -142,12 +179,33 @@ func (r *Runner) Validate(ctx context.Context, result converter.Result) converte
 					v.Status = "unavailable"
 				}
 				fmt.Fprintf(log, "\n%s\n", err)
-				v.Output = log.b.String()
+				finishLog(&v, log)
 				return v
 			}
 		}
 		v.Packages++
 	}
-	v.Output = log.b.String()
+	finishLog(&v, log)
 	return v
+}
+
+var testOutcome = regexp.MustCompile(`(?m)^\s*--- (PASS|FAIL|SKIP):\s`)
+
+func finishLog(v *converter.Validation, l *limited) {
+	v.Output = l.b.String()
+	v.OutputTruncated = l.truncated
+	if l.truncated {
+		v.Output += "\n[Tool output truncated; test counters unavailable.]\n"
+		return
+	}
+	for _, m := range testOutcome.FindAllStringSubmatch(v.Output, -1) {
+		switch m[1] {
+		case "PASS":
+			v.TestsPassed++
+		case "FAIL":
+			v.TestsFailed++
+		case "SKIP":
+			v.TestsSkipped++
+		}
+	}
 }

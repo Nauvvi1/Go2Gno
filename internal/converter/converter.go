@@ -35,6 +35,8 @@ type Request struct {
 	Files          []File   `json:"files"`
 	Module         string   `json:"module"`
 	Validate       bool     `json:"validate"`
+	Architecture   string   `json:"architecture,omitempty"`
+	BuildTags      []string `json:"buildTags,omitempty"`
 	SkipTests      bool     `json:"skipTests,omitempty"`
 	ExcludeTests   []string `json:"excludeTests,omitempty"`
 	SourceURL      string   `json:"sourceUrl,omitempty"`
@@ -50,9 +52,13 @@ type Diagnostic struct {
 	Message  string `json:"message"`
 }
 type Validation struct {
-	Status   string `json:"status"`
-	Output   string `json:"output"`
-	Packages int    `json:"packages"`
+	Status          string `json:"status"`
+	Output          string `json:"output"`
+	Packages        int    `json:"packages"`
+	TestsPassed     int    `json:"testsPassed"`
+	TestsFailed     int    `json:"testsFailed"`
+	TestsSkipped    int    `json:"testsSkipped"`
+	OutputTruncated bool   `json:"outputTruncated,omitempty"`
 }
 type Result struct {
 	Files          []File            `json:"files"`
@@ -62,6 +68,8 @@ type Result struct {
 	Warnings       int               `json:"warnings"`
 	Validation     Validation        `json:"validation"`
 	Module         string            `json:"module"`
+	Architecture   string            `json:"architecture"`
+	BuildTags      []string          `json:"buildTags,omitempty"`
 	OriginalModule string            `json:"originalModule,omitempty"`
 	SourceURL      string            `json:"sourceUrl,omitempty"`
 	SourceRevision string            `json:"sourceRevision,omitempty"`
@@ -71,7 +79,7 @@ type Result struct {
 	TestErrors     int               `json:"testErrors"`
 }
 
-var moduleRE = regexp.MustCompile(`^gno\.land/p/[a-z][a-z0-9_]*(/[a-z][a-z0-9_]*)+$`)
+var moduleRE = regexp.MustCompile(`^gno\.land/[pr]/[a-z][a-z0-9_]*(/[a-z][a-z0-9_]*)+$`)
 
 func ValidModule(s string) bool { return len(s) <= 160 && moduleRE.MatchString(s) }
 func SafePath(s string) bool {
@@ -221,7 +229,10 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		r.Module = DefaultModule
 	}
 	if !ValidModule(r.Module) {
-		return r, fmt.Errorf("module must be a pure package path such as %s", DefaultModule)
+		return r, fmt.Errorf("module must be a Gno package path such as %s", DefaultModule)
+	}
+	if req.Architecture != "" && req.Architecture != "auto" && req.Architecture != "pure" && req.Architecture != "realm" {
+		return r, fmt.Errorf("architecture must be auto, pure or realm")
 	}
 	if len(req.Files) == 0 || len(req.Files) > MaxFiles {
 		return r, fmt.Errorf("provide 1–%d files", MaxFiles)
@@ -298,7 +309,22 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 			r.Files = append(r.Files, File{"_go2gno/original/" + name, sources[name]})
 		}
 	}
-	bc := build.Context{GOOS: "linux", GOARCH: "amd64", Compiler: "gc", CgoEnabled: false, JoinPath: path.Join, BuildTags: []string{"purego"}, ReleaseTags: releaseTags(), OpenFile: func(n string) (io.ReadCloser, error) {
+	tags := []string{"purego"}
+	seenTags := map[string]bool{"purego": true}
+	for _, tag := range req.BuildTags {
+		switch tag {
+		case "purego", "appengine", "safe", "noasm":
+		default:
+			return r, fmt.Errorf("unsupported migration build tag %q (allowed: purego, appengine, safe, noasm)", tag)
+		}
+		if !seenTags[tag] {
+			tags = append(tags, tag)
+			seenTags[tag] = true
+		}
+	}
+	sort.Strings(tags)
+	r.BuildTags = tags
+	bc := build.Context{GOOS: "linux", GOARCH: "amd64", Compiler: "gc", CgoEnabled: false, JoinPath: path.Join, BuildTags: tags, ReleaseTags: releaseTags(), OpenFile: func(n string) (io.ReadCloser, error) {
 		v, ok := sources[n]
 		if !ok {
 			return nil, fmt.Errorf("missing file %s", n)
@@ -330,7 +356,7 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 			r.note(name, "error", "BUILD_CONSTRAINT", buildErr.Error())
 		} else if !match {
 			r.Excluded = append(r.Excluded, name)
-			r.note(name, "warning", "BUILD_EXCLUDED", "File excluded for linux/amd64, purego, cgo disabled; preserved as original source.")
+			r.note(name, "warning", "BUILD_EXCLUDED", "File excluded for linux/amd64, cgo disabled and selected tags: "+strings.Join(tags, ", ")+"; preserved as original source.")
 			r.Files = append(r.Files, File{"_go2gno/excluded/" + name, src})
 			continue
 		}
@@ -407,13 +433,22 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		}
 	}
 	if !req.specialized {
-		if next, notes := specializeGroups(req, fs, byKey, keys, sources, used); len(notes) > 0 {
+		next, notes := specializeStructured(req, fs, byKey, keys, sources, used)
+		if len(notes) == 0 {
+			next, notes = specializeGroups(req, fs, byKey, keys, sources, used)
+		}
+		if len(notes) > 0 {
 			out, err := ConvertContext(ctx, next)
 			if err != nil {
 				return out, err
 			}
 			for _, n := range notes {
-				out.add(n.pos, "change", "GENERIC_SPECIALIZE", fmt.Sprintf("Specialized private function %s for %d concrete basic type combination(s).", n.name, n.count))
+				out.add(n.pos, "change", "GENERIC_SPECIALIZE", fmt.Sprintf("Specialized declaration %s for %d concrete type combination(s).", n.name, n.count))
+			}
+			for _, n := range notes {
+				if ast.IsExported(n.name) {
+					out.add(n.pos, "warning", "GENERIC_API_CHANGED", "Exported generic API specialized for observed concrete uses only; callers using other types must migrate explicitly.")
+				}
 			}
 			out.Groups = nil
 			out.SourceErrors = 0
@@ -432,19 +467,49 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 			return out, nil
 		}
 	}
+	targets := planArchitecture(req, &r, fs, byKey, keys)
 	localImports := map[string]string{}
 	for ip, g := range p.groups {
 		if strings.HasSuffix(g.name, "_test") {
 			continue
 		}
-		target := r.Module
-		if g.dir != "." {
-			target += "/" + g.dir
-		}
+		target := targets[g.dir]
 		if ValidModule(target) {
 			localImports[ip] = target
 		}
 	}
+	tbPlans := map[*ast.File][]*ast.SelectorExpr{}
+	tbNames := map[*group]string{}
+	tbDeclare := map[*ast.File]bool{}
+	for _, g := range byKey {
+		plans := testingTBPlans(g)
+		safe := true
+		for f, n := range plans {
+			if !testingTBImportSafe(g, f, n) {
+				safe = false
+			}
+		}
+		if !safe || len(plans) == 0 {
+			continue
+		}
+		name := "go2gnoTestingTB"
+		for i := 2; used[g][name]; i++ {
+			name = fmt.Sprintf("go2gnoTestingTB%d", i)
+		}
+		used[g][name] = true
+		tbNames[g] = name
+		first := true
+		for _, f := range g.files {
+			if n := plans[f]; len(n) > 0 {
+				tbPlans[f] = n
+				if first {
+					tbDeclare[f] = true
+					first = false
+				}
+			}
+		}
+	}
+
 	syncPlans := map[*ast.File][]syncMapPlan{}
 	for _, g := range byKey {
 		for f, p := range syncMapPlans(g, used[g]) {
@@ -465,15 +530,13 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		for _, plan := range syncPlans[f] {
 			st.applySync(plan)
 		}
+		st.adaptTestingTB(tbPlans[f], tbNames[g], tbDeclare[f])
 		st.run(f)
 		out := st.output(f)
 		r.Files = append(r.Files, File{strings.TrimSuffix(name, ".go") + ".gno", out})
 	}
 	for dir := range dirs {
-		mod := r.Module
-		if dir != "." {
-			mod += "/" + dir
-		}
+		mod := targets[dir]
 		if !ValidModule(mod) {
 			r.note(dir, "error", "MODULE_PATH", "Directory name is not a valid Gno package path: "+mod)
 			continue
@@ -868,6 +931,19 @@ func (s *state) run(f *ast.File) {
 				}
 			}
 		case *ast.SelectorExpr:
+			if id, ok := v.X.(*ast.Ident); ok {
+				if pn, ok := s.info.Uses[id].(*types.PkgName); ok && pn.Imported().Path() == "testing" && v.Sel.Name == "TB" {
+					converted := false
+					for _, e := range s.edits {
+						if e.start == s.file.Offset(v.Pos()) && e.end == s.file.Offset(v.End()) {
+							converted = true
+						}
+					}
+					if !converted {
+						s.diag(v, "error", "TESTING_TB_UNSUPPORTED", "testing.TB is not available in Gno; unsupported method set or use requires manual adaptation.")
+					}
+				}
+			}
 			if id, ok := v.X.(*ast.Ident); ok {
 				if pn, ok := s.info.Uses[id].(*types.PkgName); ok && unsupportedAPI(pn.Imported().Path(), v.Sel.Name) {
 					if pn.Imported().Path() == "sort" {

@@ -56,7 +56,7 @@ func FetchGitHub(ctx context.Context, raw string) ([]converter.File, error) {
 	if e != nil {
 		return nil, e
 	}
-	q.Header.Set("User-Agent", "Go2Gno/0.2.0")
+	q.Header.Set("User-Agent", "Go2Gno/0.3.0")
 	res, e := cl.Do(q)
 	if e != nil {
 		return nil, fmt.Errorf("GitHub import: %w", e)

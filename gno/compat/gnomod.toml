@@ -1,2 +1,2 @@
-module = "gno.land/p/demo/go2gno_compat"
+module = "gno.land/p/demo/go2gno/compat"
 gno = "0.9"

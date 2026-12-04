@@ -47,7 +47,7 @@ func main() {
 	case "convert":
 		e = convert(os.Args[2:])
 	case "version", "--version":
-		fmt.Println("go2gno 0.2.0")
+		fmt.Println("go2gno 0.3.0")
 	case "help", "-h", "--help":
 		usage()
 	default:
@@ -59,7 +59,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("Go2Gno 0.2.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-validate] [-skip-tests] [-exclude-tests file_test.go] [-validator docker|local] <file|directory|zip|github-url>\n  go2gno version")
+	fmt.Println("Go2Gno 0.3.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-architecture auto|pure|realm] [-build-tags appengine,safe,noasm] [-validate] [-skip-tests] [-exclude-tests file_test.go] [-validator docker|local] <file|directory|zip|github-url>\n  go2gno version")
 }
 func serve(args []string) error {
 	f := flag.NewFlagSet("serve", flag.ContinueOnError)
@@ -137,6 +137,8 @@ func convert(args []string) error {
 	f := flag.NewFlagSet("convert", flag.ContinueOnError)
 	out := f.String("out", "migrated", "new output directory")
 	mod := f.String("module", converter.DefaultModule, "Gno package path")
+	buildTags := f.String("build-tags", "", "comma-separated opt-in portable build tags: appengine,safe,noasm")
+	architecture := f.String("architecture", "auto", "target architecture: auto, pure or realm")
 	check := f.Bool("validate", false, "run official Gno lint/test")
 	skipTests := f.Bool("skip-tests", false, "exclude tests from migration and preserve originals")
 	excludeTests := f.String("exclude-tests", "", "comma-separated relative _test.go paths to preserve but exclude")
@@ -160,7 +162,13 @@ func convert(args []string) error {
 			excluded = append(excluded, p)
 		}
 	}
-	r, e := converter.Convert(converter.Request{Files: files, Module: *mod, SkipTests: *skipTests, ExcludeTests: excluded})
+	var tags []string
+	for _, tag := range strings.Split(*buildTags, ",") {
+		if tag = strings.TrimSpace(tag); tag != "" {
+			tags = append(tags, tag)
+		}
+	}
+	r, e := converter.Convert(converter.Request{Files: files, Module: *mod, Architecture: *architecture, BuildTags: tags, SkipTests: *skipTests, ExcludeTests: excluded})
 	if e != nil {
 		return e
 	}
@@ -186,7 +194,13 @@ func convert(args []string) error {
 	for _, d := range r.Diagnostics {
 		fmt.Printf("%s:%d:%d [%s] %s\n", d.File, d.Line, d.Column, d.Severity, d.Message)
 	}
-	fmt.Printf("%d changes, %d warnings, %d errors; validation: %s\nOutput: %s\n", r.Changes, r.Warnings, r.Errors, r.Validation.Status, *out)
+	fmt.Printf("%d changes, %d warnings, %d errors; validation: %s\nArchitecture: %s; module: %s\nOutput: %s\n", r.Changes, r.Warnings, r.Errors, r.Validation.Status, r.Architecture, r.Module, *out)
+	if *check {
+		fmt.Println(r.Validation.Output)
+		if !r.Validation.OutputTruncated {
+			fmt.Printf("Test outcomes (including subtests): %d passed, %d failed, %d skipped\n", r.Validation.TestsPassed, r.Validation.TestsFailed, r.Validation.TestsSkipped)
+		}
+	}
 	if r.Errors > 0 || (*check && r.Validation.Status != "passed") {
 		return fmt.Errorf("migration requires review; draft files were exported")
 	}

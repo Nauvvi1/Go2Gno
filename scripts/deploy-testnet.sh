@@ -6,7 +6,7 @@ if [[ $# != 2 ]]; then echo "Usage: $0 <gnokey-key-name> <registered-namespace-o
 key=$1; namespace=$2
 [[ "$namespace" =~ ^[a-z][a-z0-9_]*$ ]] || { echo "Invalid namespace" >&2; exit 1; }
 command -v gnokey >/dev/null; command -v gno >/dev/null
-pkg="gno.land/p/$namespace/go2gno_compat"
+pkg="gno.land/p/$namespace/go2gno/compat"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 cp gno/compat/*.gno "$work/"
 printf 'module = "%s"\ngno = "0.9"\n' "$pkg" > "$work/gnomod.toml"

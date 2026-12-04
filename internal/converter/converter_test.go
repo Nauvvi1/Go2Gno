@@ -130,7 +130,7 @@ func TestProjectImport(t *testing.T) {
 	if e != nil || r.Errors != 0 {
 		t.Fatalf("%v %+v", e, r.Diagnostics)
 	}
-	if !strings.Contains(get(r, "main.gno"), "gno.land/p/demo/migrated/math") || get(r, "math/gnomod.toml") == "" {
+	if !strings.Contains(get(r, "main.gno"), "gno.land/p/demo/migrated/root/math") || get(r, "math/gnomod.toml") == "" {
 		t.Fatal(r.Files)
 	}
 	found := false
@@ -151,7 +151,7 @@ func TestLimits(t *testing.T) {
 			}
 		})
 	}
-	if _, e := Convert(Request{Module: "gno.land/r/x/a", Files: []File{{"x.go", "package p"}}}); e == nil {
+	if _, e := Convert(Request{Module: "gno.land/e/x/a", Files: []File{{"x.go", "package p"}}}); e == nil {
 		t.Fatal("invalid module accepted")
 	}
 	if _, e := Convert(Request{Files: []File{{"x.go", "package p"}, {"x.go", "package p"}}}); e == nil {
