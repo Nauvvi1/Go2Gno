@@ -47,7 +47,7 @@ func main() {
 	case "convert":
 		e = convert(os.Args[2:])
 	case "version", "--version":
-		fmt.Println("go2gno 0.1.0")
+		fmt.Println("go2gno 0.1.1")
 	case "help", "-h", "--help":
 		usage()
 	default:
@@ -59,19 +59,23 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("Go2Gno 0.1.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-validate] [-validator docker|local] <file|directory|zip|github-url>\n  go2gno version")
+	fmt.Println("Go2Gno 0.1.1\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-validate] [-validator docker|local] <file|directory|zip|github-url>\n  go2gno version")
 }
 func serve(args []string) error {
 	f := flag.NewFlagSet("serve", flag.ContinueOnError)
 	addr := f.String("addr", "127.0.0.1:8080", "listen address")
 	mode := f.String("validator", "docker", "docker or off")
+	workers := f.Int("workers", 2, "maximum concurrent API jobs (1-4)")
 	if e := f.Parse(args); e != nil {
 		return e
 	}
 	if *mode != "docker" && *mode != "off" {
 		return errors.New("server permits docker or off only; local validation is CLI-only")
 	}
-	s := http.Server{Addr: *addr, Handler: webapp.Handler(validator.New(*mode)), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 35 * time.Second, WriteTimeout: 120 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 16}
+	if *workers < 1 || *workers > 4 {
+		return fmt.Errorf("workers must be between 1 and 4")
+	}
+	s := http.Server{Addr: *addr, Handler: webapp.HandlerWithWorkers(validator.New(*mode), *workers), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 90 * time.Second, WriteTimeout: 240 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 16}
 	log.Printf("Go2Gno listening on http://%s", *addr)
 	return s.ListenAndServe()
 }

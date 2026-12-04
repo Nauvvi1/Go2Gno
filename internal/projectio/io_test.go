@@ -3,7 +3,9 @@ package projectio
 import (
 	"archive/zip"
 	"bytes"
+	"fmt"
 	"go2gno/internal/converter"
+	"strings"
 	"testing"
 )
 
@@ -40,5 +42,48 @@ func TestZip(t *testing.T) {
 	}
 	if _, e := WriteZip([]converter.File{{Name: "../bad.go"}}); e == nil {
 		t.Fatal("export traversal")
+	}
+}
+
+func TestExpandedLimits(t *testing.T) {
+	files := make([]converter.File, converter.MaxFiles)
+	for i := range files {
+		files[i] = converter.File{Name: fmt.Sprintf("file%03d.go", i), Content: "package p\n"}
+	}
+	// A valid source archive with more than the old 2 MiB limit.
+	files[0].Content += "//" + strings.Repeat("a", 3<<20) + "\n"
+	b, e := WriteZip(files)
+	if e != nil {
+		t.Fatal(e)
+	}
+	out, e := ReadZip(b, false)
+	if e != nil || len(out) != 500 {
+		t.Fatal(len(out), e)
+	}
+	files = append(files, converter.File{Name: "extra.go", Content: "package p"})
+	b, e = WriteZip(files)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = ReadZip(b, false); e == nil {
+		t.Fatal("accepted 501 files")
+	}
+	b, e = WriteZip([]converter.File{{Name: "big.go", Content: strings.Repeat("a", converter.MaxBytes+1)}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = ReadZip(b, false); e == nil {
+		t.Fatal("accepted oversized source")
+	}
+	// 500 source files can produce 500 module files, a workspace, and a report.
+	exports := make([]converter.File, MaxOutputFiles)
+	for i := range exports {
+		exports[i] = converter.File{Name: fmt.Sprintf("f%d.gno", i), Content: "package p"}
+	}
+	if _, e = WriteZip(exports); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = WriteZip(append(exports, converter.File{Name: "extra"})); e == nil {
+		t.Fatal("accepted excess outputs")
 	}
 }

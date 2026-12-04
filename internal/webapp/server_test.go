@@ -3,7 +3,9 @@ package webapp
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"encoding/json"
+	"fmt"
 	"go2gno/internal/converter"
 	"go2gno/internal/validator"
 	"net/http"
@@ -50,5 +52,56 @@ func TestAPI(t *testing.T) {
 	h.ServeHTTP(w, q)
 	if w.Code != 403 {
 		t.Fatal(w.Code)
+	}
+}
+
+func TestLargeProjectAPI(t *testing.T) {
+	h := HandlerWithWorkers(validator.New("off"), 1)
+	files := make([]converter.File, 500)
+	for i := range files {
+		files[i] = converter.File{Name: fmt.Sprintf("f%03d.go", i), Content: "package p\n"}
+	}
+	files[0].Content += "//" + strings.Repeat("x", 3<<20) + "\n"
+	payload, _ := json.Marshal(converter.Request{Files: files})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("POST", "/api/convert", bytes.NewReader(payload)))
+	if w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String()[:min(500, w.Body.Len())])
+	}
+	var res converter.Result
+	if e := json.Unmarshal(w.Body.Bytes(), &res); e != nil || len(res.Files) != 501 || res.Errors != 0 {
+		t.Fatal(e, len(res.Files), res.Errors)
+	}
+	files = append(files, converter.File{Name: "extra.go", Content: "package p"})
+	payload, _ = json.Marshal(converter.Request{Files: files})
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("POST", "/api/convert", bytes.NewReader(payload)))
+	if w.Code != 400 {
+		t.Fatal(w.Code)
+	}
+}
+func TestAdmissionBound(t *testing.T) {
+	a := newAdmission(1)
+	release, ok := a.acquire(context.Background())
+	if !ok {
+		t.Fatal("first task rejected")
+	}
+	defer release()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, ok = a.acquire(ctx); ok {
+		t.Fatal("canceled task admitted")
+	}
+	for i := 0; i < 4; i++ {
+		a.pending <- struct{}{}
+	}
+	if _, ok = a.acquire(context.Background()); ok {
+		t.Fatal("unbounded queue")
+	}
+	for i := 0; i < 4; i++ {
+		<-a.pending
+	}
+	if len(a.pending) != 1 || len(a.running) != 1 {
+		t.Fatal("slot leak")
 	}
 }

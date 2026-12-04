@@ -15,7 +15,9 @@ import (
 	"time"
 )
 
-const MaxArchive = 12 << 20
+const MaxArchive = 32 << 20
+const MaxOutputFiles = 2*converter.MaxFiles + 2
+const MaxOutputBytes = 32 << 20
 
 var repoPart = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,100}$`)
 
@@ -43,7 +45,7 @@ func FetchGitHub(ctx context.Context, raw string) ([]converter.File, error) {
 	if e != nil {
 		return nil, e
 	}
-	cl := http.Client{Timeout: 25 * time.Second, CheckRedirect: func(r *http.Request, via []*http.Request) error {
+	cl := http.Client{Timeout: 60 * time.Second, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		if len(via) > 4 || r.URL.Scheme != "https" || (r.URL.Host != "codeload.github.com" && r.URL.Host != "api.github.com") || r.URL.User != nil {
 			return fmt.Errorf("blocked repository redirect")
 		}
@@ -53,7 +55,7 @@ func FetchGitHub(ctx context.Context, raw string) ([]converter.File, error) {
 	if e != nil {
 		return nil, e
 	}
-	q.Header.Set("User-Agent", "Go2Gno/0.1")
+	q.Header.Set("User-Agent", "Go2Gno/0.1.1")
 	res, e := cl.Do(q)
 	if e != nil {
 		return nil, fmt.Errorf("GitHub import: %w", e)
@@ -70,7 +72,7 @@ func FetchGitHub(ctx context.Context, raw string) ([]converter.File, error) {
 }
 func ReadZip(data []byte, stripRoot bool) ([]converter.File, error) {
 	if len(data) > MaxArchive {
-		return nil, fmt.Errorf("ZIP exceeds 12 MiB")
+		return nil, fmt.Errorf("ZIP exceeds 32 MiB")
 	}
 	z, e := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if e != nil {
@@ -146,7 +148,7 @@ func ReadZip(data []byte, stripRoot bool) ([]converter.File, error) {
 		}
 		seen[n] = true
 		if f.UncompressedSize64 > uint64(converter.MaxBytes-total) || len(out) >= converter.MaxFiles {
-			return nil, fmt.Errorf("project exceeds 100 source files or 2 MiB")
+			return nil, fmt.Errorf("project exceeds 500 source files or 10 MiB")
 		}
 		r, e := f.Open()
 		if e != nil {
@@ -173,7 +175,7 @@ func WriteZip(files []converter.File) ([]byte, error) {
 	z := zip.NewWriter(&b)
 	seen := map[string]bool{}
 	total := 0
-	if len(files) > 300 {
+	if len(files) > MaxOutputFiles {
 		return nil, fmt.Errorf("too many output files")
 	}
 	for _, f := range files {
@@ -182,7 +184,7 @@ func WriteZip(files []converter.File) ([]byte, error) {
 		}
 		seen[f.Name] = true
 		total += len(f.Content)
-		if total > 8<<20 {
+		if total > MaxOutputBytes {
 			return nil, fmt.Errorf("output too large")
 		}
 		w, e := z.Create(f.Name)

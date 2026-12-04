@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"go2gno/internal/converter"
 	"go2gno/internal/projectio"
@@ -18,27 +19,57 @@ import (
 //go:embed static/*
 var static embed.FS
 
-func Handler(v *validator.Runner) http.Handler {
+func Handler(v *validator.Runner) http.Handler { return HandlerWithWorkers(v, 2) }
+
+// A shared admission gate bounds all expensive requests, including their bodies.
+// A short, bounded waiting room prevents a burst of uploads from exhausting RAM.
+type admission struct{ running, pending chan struct{} }
+
+func newAdmission(workers int) *admission {
+	if workers < 1 {
+		workers = 1
+	}
+	if workers > 4 {
+		workers = 4
+	}
+	return &admission{make(chan struct{}, workers), make(chan struct{}, workers+4)}
+}
+func (a *admission) acquire(ctx context.Context) (func(), bool) {
+	select {
+	case a.pending <- struct{}{}:
+	default:
+		return nil, false
+	}
+	timer := time.NewTimer(3 * time.Second)
+	defer timer.Stop()
+	select {
+	case a.running <- struct{}{}:
+		if ctx.Err() != nil {
+			<-a.running
+			<-a.pending
+			return nil, false
+		}
+		return func() { <-a.running; <-a.pending }, true
+	case <-ctx.Done():
+		<-a.pending
+		return nil, false
+	case <-timer.C:
+		<-a.pending
+		return nil, false
+	}
+}
+func HandlerWithWorkers(v *validator.Runner, workers int) http.Handler {
 	mux := http.NewServeMux()
-	slots := make(chan struct{}, 2)
-	imports := make(chan struct{}, 2)
+	gate := newAdmission(workers)
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
-		send(w, 200, map[string]any{"status": "ok", "version": "0.1.0", "validator": v.Available(), "validationMode": v.Mode})
+		send(w, 200, map[string]any{"status": "ok", "version": "0.1.1", "maxFiles": converter.MaxFiles, "maxSourceBytes": converter.MaxBytes, "maxArchiveBytes": projectio.MaxArchive, "workers": cap(gate.running), "active": len(gate.running), "queued": max(0, len(gate.pending)-len(gate.running)), "validator": v.Available(), "validationMode": v.Mode})
 	})
 	mux.HandleFunc("POST /api/convert", func(w http.ResponseWriter, r *http.Request) {
 		var q converter.Request
-		if !decode(w, r, &q, 5<<20) {
+		if !decode(w, r, &q, 64<<20) {
 			return
 		}
-		select {
-		case slots <- struct{}{}:
-		default:
-			fail(w, 429, fmt.Errorf("converter is busy; retry shortly"))
-			return
-		}
-		var result converter.Result
-		var err error
-		func() { defer func() { <-slots }(); result, err = converter.Convert(q) }()
+		result, err := converter.ConvertContext(r.Context(), q)
 		if err != nil {
 			fail(w, 400, err)
 			return
@@ -55,14 +86,8 @@ func Handler(v *validator.Runner) http.Handler {
 		if !decode(w, r, &q, 4096) {
 			return
 		}
-		select {
-		case imports <- struct{}{}:
-			defer func() { <-imports }()
-		default:
-			fail(w, 429, fmt.Errorf("import queue is busy"))
-			return
-		}
-		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+
+		ctx, cancel := context.WithTimeout(r.Context(), 65*time.Second)
 		defer cancel()
 		files, e := projectio.FetchGitHub(ctx, q.URL)
 		if e != nil {
@@ -75,6 +100,11 @@ func Handler(v *validator.Runner) http.Handler {
 		r.Body = http.MaxBytesReader(w, r.Body, projectio.MaxArchive)
 		b, e := io.ReadAll(r.Body)
 		if e != nil {
+			var tooLarge *http.MaxBytesError
+			if errors.As(e, &tooLarge) {
+				fail(w, 413, fmt.Errorf("ZIP exceeds 32 MiB"))
+				return
+			}
 			fail(w, 400, e)
 			return
 		}
@@ -89,7 +119,7 @@ func Handler(v *validator.Runner) http.Handler {
 		var q struct {
 			Files []converter.File `json:"files"`
 		}
-		if !decode(w, r, &q, 10<<20) {
+		if !decode(w, r, &q, 192<<20) {
 			return
 		}
 		b, e := projectio.WriteZip(q.Files)
@@ -123,6 +153,15 @@ func Handler(v *validator.Runner) http.Handler {
 				fail(w, 500, fmt.Errorf("internal conversion error"))
 			}
 		}()
+		if r.Method == "POST" && (r.URL.Path == "/api/convert" || r.URL.Path == "/api/import/github" || r.URL.Path == "/api/import/zip" || r.URL.Path == "/api/export") {
+			release, ok := gate.acquire(r.Context())
+			if !ok {
+				w.Header().Set("Retry-After", "3")
+				fail(w, http.StatusTooManyRequests, fmt.Errorf("server busy; retry in a few seconds"))
+				return
+			}
+			defer release()
+		}
 		mux.ServeHTTP(w, r)
 	})
 }
@@ -131,7 +170,12 @@ func decode(w http.ResponseWriter, r *http.Request, d any, n int64) bool {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if e := dec.Decode(d); e != nil {
-		fail(w, 400, e)
+		var tooLarge *http.MaxBytesError
+		if errors.As(e, &tooLarge) {
+			fail(w, 413, fmt.Errorf("request body too large"))
+		} else {
+			fail(w, 400, e)
+		}
 		return false
 	}
 	if e := dec.Decode(new(any)); e != io.EOF {

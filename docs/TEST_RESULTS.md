@@ -11,3 +11,13 @@
 - Onyx deployment: not performed; user-owned funded testnet wallet required.
 
 The trusted Go behavior tests verify a subset of migration semantics, not full Gno equivalence.
+
+## v0.1.1 capacity update
+
+- `go test -count=1 ./...`: 65 tests and subtests passed, zero failures.
+- ZIP import and HTTP conversion of 500 synthetic source files, including one >3 MiB: passed.
+- Reject 501 input files and source >10 MiB: passed (ZIP test); API rejects 501 files.
+- Export 1002 files; reject excess outputs: passed.
+- Admission gate rejects canceled requests and full waiting room without leaking slots: passed.
+- `go vet ./...` and `node --check`: passed.
+- No sustained production load test, live GitHub test, browser interaction test or GnoVM execution performed for this update.

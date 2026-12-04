@@ -2,6 +2,7 @@
 package converter
 
 import (
+	"context"
 	"fmt"
 	"go/ast"
 	"go/constant"
@@ -18,8 +19,8 @@ import (
 	"strings"
 )
 
-const MaxFiles = 100
-const MaxBytes = 2 << 20
+const MaxFiles = 500
+const MaxBytes = 10 << 20
 const DefaultModule = "gno.land/p/demo/go2gno_migrated"
 
 type File struct {
@@ -126,7 +127,10 @@ func (p *project) check(g *group) (*types.Package, error) {
 	}
 	return g.pkg, nil
 }
-func Convert(req Request) (Result, error) {
+func Convert(req Request) (Result, error) { return ConvertContext(context.Background(), req) }
+
+// ConvertContext checks cancellation between expensive stages and files.
+func ConvertContext(ctx context.Context, req Request) (Result, error) {
 	r := Result{Files: []File{}, Diagnostics: []Diagnostic{}, Validation: Validation{Status: "not_requested"}, Module: req.Module}
 	if r.Module == "" {
 		r.Module = DefaultModule
@@ -142,6 +146,9 @@ func Convert(req Request) (Result, error) {
 	originalModule := ""
 	names := []string{}
 	for _, f := range req.Files {
+		if err := ctx.Err(); err != nil {
+			return r, err
+		}
 		if !SafePath(f.Name) || !allowedName(f.Name) {
 			return r, fmt.Errorf("unsupported file path: %q", f.Name)
 		}
@@ -150,7 +157,7 @@ func Convert(req Request) (Result, error) {
 		}
 		total += len(f.Content)
 		if total > MaxBytes {
-			return r, fmt.Errorf("source exceeds 2 MiB")
+			return r, fmt.Errorf("source exceeds 10 MiB")
 		}
 		sources[f.Name] = f.Content
 		names = append(names, f.Name)
@@ -171,6 +178,9 @@ func Convert(req Request) (Result, error) {
 	parsed := map[string]*ast.File{}
 	dirs := map[string]bool{}
 	for _, name := range names {
+		if err := ctx.Err(); err != nil {
+			return r, err
+		}
 		if !strings.HasSuffix(name, ".go") {
 			continue
 		}
@@ -219,11 +229,17 @@ func Convert(req Request) (Result, error) {
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
+		if err := ctx.Err(); err != nil {
+			return r, err
+		}
 		p.check(byKey[k])
 	}
 	// Collect names across each package so generated helpers cannot collide.
 	used := map[*group]map[string]bool{}
 	for _, g := range byKey {
+		if err := ctx.Err(); err != nil {
+			return r, err
+		}
 		used[g] = map[string]bool{}
 		for _, f := range g.files {
 			ast.Inspect(f, func(n ast.Node) bool {
@@ -235,6 +251,9 @@ func Convert(req Request) (Result, error) {
 		}
 	}
 	for _, name := range names {
+		if err := ctx.Err(); err != nil {
+			return r, err
+		}
 		f := parsed[name]
 		if f == nil {
 			continue
