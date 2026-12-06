@@ -108,7 +108,18 @@ func planArchitecture(req Request, r *Result, fs *token.FileSet, groups map[stri
 			r.note(g.dir, "error", "PACKAGE_COLLISION", "Multiple package names in one output directory.")
 		}
 		names[g.dir] = g.name
-		writes[g.dir] = append(writes[g.dir], globalWrites(g)...)
+		direct := globalWrites(g)
+		seen := map[token.Pos]bool{}
+		for _, n := range direct {
+			seen[n.Pos()] = true
+		}
+		for _, n := range aliasWrites(g) {
+			if !seen[n.Pos()] {
+				direct = append(direct, n)
+				seen[n.Pos()] = true
+			}
+		}
+		writes[g.dir] = append(writes[g.dir], direct...)
 	}
 	arch := req.Architecture
 	if arch == "" {

@@ -15,9 +15,7 @@ import (
 // independently, not only the input AST used by the transformations. This is
 // deliberately not a replacement for official GnoVM validation.
 func postcheck(ctx context.Context, r *Result, targets map[string]string) {
-	if r.Errors != 0 {
-		return
-	}
+	blocked := r.Errors != 0
 	fs := token.NewFileSet()
 	checkResult := Result{}
 	p := project{fs: fs, groups: map[string]*group{}, std: importer.Default(), r: &checkResult}
@@ -49,9 +47,6 @@ func postcheck(ctx context.Context, r *Result, targets map[string]string) {
 		}
 		g.files = append(g.files, f)
 		g.testFiles[f] = strings.HasSuffix(name, "_test.go")
-	}
-	if r.Errors != 0 {
-		return
 	}
 	keys := make([]string, 0, len(p.groups))
 	for k := range p.groups {
@@ -92,9 +87,21 @@ func postcheck(ctx context.Context, r *Result, targets map[string]string) {
 			}
 		}
 	}
+	count := 0
 	for _, d := range checkResult.Diagnostics {
 		if d.Severity == "error" {
-			r.add(token.Position{Filename: d.File, Line: d.Line, Column: d.Column}, "error", "OUTPUT_"+d.Rule, "Generated output (Go subset): "+d.Message)
+			if blocked && count >= 30 {
+				continue
+			}
+			count++
+			sev, rule := "error", "OUTPUT_"+d.Rule
+			if blocked {
+				sev, rule = "warning", "OUTPUT_DRAFT_"+d.Rule
+			}
+			r.add(token.Position{Filename: d.File, Line: d.Line, Column: d.Column}, sev, rule, "Generated output (Go subset): "+d.Message)
 		}
+	}
+	if blocked && checkResult.Errors > count {
+		r.note("go.mod", "warning", "OUTPUT_CHECK_LIMIT", "Additional generated-code type diagnostics suppressed after 30 errors in an already blocked migration.")
 	}
 }

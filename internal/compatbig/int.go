@@ -833,3 +833,57 @@ func (z *Rat) SetString(s string) (*Rat, bool) {
 	}
 	return z.SetFrac(mant, den), true
 }
+
+// twosWords returns a finite two's complement representation with an extra
+// sign-extension word. The caller never modifies either operand's storage.
+func twosWords(x *Int, n int) []uint32 {
+	a := make([]uint32, n)
+	copy(a, x.words)
+	if x.neg {
+		var carry uint64 = 1
+		for i, w := range a {
+			v := uint64(^w) + carry
+			a[i] = uint32(v)
+			carry = v >> 32
+		}
+	}
+	return a
+}
+func (z *Int) fromTwos(a []uint32) *Int {
+	neg := len(a) > 0 && a[len(a)-1]>>31 != 0
+	if neg {
+		var carry uint64 = 1
+		for i, w := range a {
+			v := uint64(^w) + carry
+			a[i] = uint32(v)
+			carry = v >> 32
+		}
+	}
+	return z.put(a, neg)
+}
+func (z *Int) bitwise(x, y *Int, op byte) *Int {
+	n := len(x.words)
+	if len(y.words) > n {
+		n = len(y.words)
+	}
+	n++
+	a, b := twosWords(x, n), twosWords(y, n)
+	for i := range a {
+		switch op {
+		case '&':
+			a[i] &= b[i]
+		case '|':
+			a[i] |= b[i]
+		case '^':
+			a[i] ^= b[i]
+		case 'n':
+			a[i] &^= b[i]
+		}
+	}
+	return z.fromTwos(a)
+}
+func (z *Int) And(x, y *Int) *Int    { return z.bitwise(x, y, '&') }
+func (z *Int) Or(x, y *Int) *Int     { return z.bitwise(x, y, '|') }
+func (z *Int) Xor(x, y *Int) *Int    { return z.bitwise(x, y, '^') }
+func (z *Int) AndNot(x, y *Int) *Int { return z.bitwise(x, y, 'n') }
+func (z *Int) Not(x *Int) *Int       { return z.Sub(new(Int).Neg(x), NewInt(1)) }

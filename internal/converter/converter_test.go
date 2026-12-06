@@ -100,7 +100,6 @@ func TestUnsupported(t *testing.T) {
 		{"goroutine", "func F(){go F()}", "GOROUTINE"},
 		{"channel", "func F()chan int{return make(chan int)}", "CHANNEL"},
 		{"range iterator", "func F(n func(func(int)bool)) int {for i:=range n{return i};return 0}", "RANGE_FUNC"},
-		{"dot import", "import . \"strings\"\nvar _ = Join", "DOT_IMPORT"},
 		{"network", "import \"net/http\"\nvar _ = http.Get", "IMPORT_REVIEW"},
 		{"bad syntax", "func F( {", "GO_SYNTAX"},
 		{"unknown symbol", "func F(){notDefined()}", "GO_TYPE"},

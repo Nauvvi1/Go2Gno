@@ -135,7 +135,6 @@ func TestV06StateMutations(t *testing.T) {
 func TestV06NegativeMatrix(t *testing.T) {
 	cases := map[string]string{
 		"dynamic-format":          `import "fmt";func F(s string,n int)string{return fmt.Sprintf(s,n)}`,
-		"wrap-error":              `import "fmt";func F(e,error2 error)error{return fmt.Errorf("%w %w",e,error2)}`,
 		"channel":                 `func F()chan int{return make(chan int)}`,
 		"go":                      `func F(){go F()}`,
 		"network":                 `import "net/http";var F=http.Get`,

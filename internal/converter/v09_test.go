@@ -28,10 +28,8 @@ func TestV09JSONUnsupported(t *testing.T) {
 		"dynamic":   `func F(v interface{})([]byte,error){return json.Marshal(v)}`,
 		"number":    `func F(v json.Number)([]byte,error){return json.Marshal(v)}`,
 		"custom":    `type X int;func(X)MarshalJSON()([]byte,error){return nil,nil};func F(v X)([]byte,error){return json.Marshal(v)}`,
-		"recursive": `type X struct{P *X};func F(v X)([]byte,error){return json.Marshal(v)}`,
 		"embedded":  `type A struct{N int};type X struct{A};func F(v X)([]byte,error){return json.Marshal(v)}`,
 		"ambiguous": "type X struct{A int `json:\"x\"`;B int `json:\"x\"`};func F(v X)([]byte,error){return json.Marshal(v)}",
-		"stringtag": "type X struct{A int `json:\",string\"`};func F(v X)([]byte,error){return json.Marshal(v)}",
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := one(t, "package p;import \"encoding/json\";"+src)

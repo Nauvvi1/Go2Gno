@@ -10,8 +10,8 @@ import (
 	"unicode"
 )
 
-// A reflection-free codec for statically known, acyclic shapes. Reject custom
-// marshalers, embedded fields, interface values, ambiguous fields and ,string.
+// A reflection-free codec for statically known shapes. Reject custom
+// marshalers, embedded fields, interface values and ambiguous fields.
 // Concrete encoding/json error types are not preserved; callers receive error.
 type jsonShape struct {
 	typ, kind string
@@ -24,9 +24,10 @@ type jsonField struct {
 	name, tag string
 	shape     *jsonShape
 	omit      bool
+	quoted    bool
 }
 
-func (s *state) jsonShape(t types.Type, stack map[types.Type]bool, budget *int) *jsonShape {
+func (s *state) jsonShape(t types.Type, stack map[types.Type]*jsonShape, budget *int) *jsonShape {
 	if t == nil || *budget <= 0 {
 		return nil
 	}
@@ -35,11 +36,9 @@ func (s *state) jsonShape(t types.Type, stack map[types.Type]bool, budget *int) 
 	if named, ok := t.(*types.Named); ok && named.Obj().Pkg() != nil && (named.Obj().Pkg().Path() == "encoding/json" || named.Obj().Pkg().Path() == bigModule) {
 		return nil
 	}
-	if stack[t] {
-		return nil
+	if prev := stack[t]; prev != nil {
+		return prev
 	}
-	stack[t] = true
-	defer delete(stack, t)
 	for _, x := range []types.Type{t, types.NewPointer(t)} {
 		ms := types.NewMethodSet(x)
 		for i := 0; i < ms.Len(); i++ {
@@ -54,6 +53,8 @@ func (s *state) jsonShape(t types.Type, stack map[types.Type]bool, budget *int) 
 		return nil
 	}
 	n := &jsonShape{typ: txt}
+	stack[t] = n
+	defer delete(stack, t)
 	switch x := t.Underlying().(type) {
 	case *types.Basic:
 		switch {
@@ -95,7 +96,8 @@ func (s *state) jsonShape(t types.Type, stack map[types.Type]bool, budget *int) 
 	case *types.Slice:
 		n.kind = "slice"
 		n.elem = s.jsonShape(x.Elem(), stack, budget)
-		n.bytes = types.Identical(x.Elem(), types.Typ[types.Uint8])
+		b, ok := x.Elem().Underlying().(*types.Basic)
+		n.bytes = ok && b.Kind() == types.Uint8
 	case *types.Array:
 		n.kind = "array"
 		n.elem = s.jsonShape(x.Elem(), stack, budget)
@@ -103,7 +105,7 @@ func (s *state) jsonShape(t types.Type, stack map[types.Type]bool, budget *int) 
 		n.kind = "map"
 		n.elem = s.jsonShape(x.Elem(), stack, budget)
 		n.key = s.jsonShape(x.Key(), stack, budget)
-		if n.key == nil || n.key.kind != "string" {
+		if n.key == nil || (n.key.kind != "string" && n.key.kind != "int" && n.key.kind != "uint") {
 			return nil
 		}
 	case *types.Struct:
@@ -135,10 +137,13 @@ func (s *state) jsonShape(t types.Type, stack map[types.Type]bool, budget *int) 
 				return nil
 			}
 			seen[name] = true
-			omit := false
+			omit, quoted := false, false
 			for _, p := range parts[1:] {
-				if p == "string" || p == "omitzero" {
+				if p == "omitzero" {
 					return nil
+				}
+				if p == "string" {
+					quoted = true
 				}
 				if p == "omitempty" {
 					omit = true
@@ -148,7 +153,18 @@ func (s *state) jsonShape(t types.Type, stack map[types.Type]bool, budget *int) 
 			if field == nil {
 				return nil
 			}
-			n.fields = append(n.fields, jsonField{f.Name(), name, field, omit})
+			if quoted {
+				q := field
+				if q.kind == "ptr" {
+					q = q.elem
+				}
+				switch q.kind {
+				case "bool", "int", "uint", "float", "string":
+				default:
+					return nil
+				}
+			}
+			n.fields = append(n.fields, jsonField{f.Name(), name, field, omit, quoted})
 		}
 	default:
 		return nil
@@ -226,7 +242,16 @@ func jsonEmpty(n *jsonShape, v string) string {
 	return "false"
 }
 func (s *state) jsonEncoder(n *jsonShape, p string) string {
+	key := "json-enc:" + n.typ
+	if existing := s.helperNames[key]; existing != "" {
+		return existing
+	}
+	name := s.name("JSONEncode")
+	s.helperNames[key] = name
 	var b strings.Builder
+	if n.kind != "string" && n.kind != "int" && n.kind != "uint" && n.kind != "float" && n.kind != "bool" {
+		b.WriteString("if depth>512{" + "return nil," + p + "Bad()};")
+	}
 	child := ""
 	if n.elem != nil {
 		child = s.jsonEncoder(n.elem, p)
@@ -243,18 +268,25 @@ func (s *state) jsonEncoder(n *jsonShape, p string) string {
 	case "float":
 		fmt.Fprintf(&b, "return %sFloat(float64(v),%d)", p, n.bits)
 	case "ptr":
-		fmt.Fprintf(&b, "if v==nil{return []byte(\"null\"),nil};return %s(*v)", child)
+		fmt.Fprintf(&b, "if v==nil{return []byte(\"null\"),nil};return %s(*v,depth+1)", child)
 	case "slice", "array":
 		if n.kind == "slice" {
 			b.WriteString(`if v==nil{return []byte("null"),nil};`)
 		}
 		if n.bytes {
-			fmt.Fprintf(&b, "return %sQuote(%sBase64([]byte(v))),nil", p, p)
+			fmt.Fprintf(&b, "raw:=make([]byte,len(v));for i,x:=range v{raw[i]=byte(x)};return %sQuote(%sBase64(raw)),nil", p, p)
 			break
 		}
-		fmt.Fprintf(&b, "out:=[]byte{'['};for i,x:=range v{if i>0{out=append(out,',')};part,e:=%s(x);if e!=nil{return nil,e};out=append(out,part...)};return append(out,']'),nil", child)
+		fmt.Fprintf(&b, "out:=[]byte{'['};for i,x:=range v{if i>0{out=append(out,',')};part,e:=%s(x,depth+1);if e!=nil{return nil,e};out=append(out,part...)};return append(out,']'),nil", child)
 	case "map":
-		fmt.Fprintf(&b, "if v==nil{return []byte(\"null\"),nil};keys:=make([]%s,0,len(v));for k:=range v{keys=append(keys,k)};for i:=1;i<len(keys);i++{for j:=i;j>0&&keys[j]<keys[j-1];j--{keys[j],keys[j-1]=keys[j-1],keys[j]}};out:=[]byte{'{'};for i,k:=range keys{if i>0{out=append(out,',')};out=append(out,%sQuote(string(k))...);out=append(out,':');part,e:=%s(v[k]);if e!=nil{return nil,e};out=append(out,part...)};return append(out,'}'),nil", n.key.typ, p, child)
+		keyText := "string(k)"
+		if n.key.kind == "int" {
+			keyText = "string(" + p + "Int(int64(k)))"
+		}
+		if n.key.kind == "uint" {
+			keyText = "string(" + p + "Uint(uint64(k)))"
+		}
+		fmt.Fprintf(&b, "if v==nil{return []byte(\"null\"),nil};type entry struct{k %s;text string};keys:=make([]entry,0,len(v));for k:=range v{keys=append(keys,entry{k,%s})};for i:=1;i<len(keys);i++{for j:=i;j>0&&keys[j].text<keys[j-1].text;j--{keys[j],keys[j-1]=keys[j-1],keys[j]}};out:=[]byte{'{'};for i,k:=range keys{if i>0{out=append(out,',')};out=append(out,%sQuote(k.text)...);out=append(out,':');part,e:=%s(v[k.k],depth+1);if e!=nil{return nil,e};out=append(out,part...)};return append(out,'}'),nil", n.key.typ, keyText, p, child)
 	case "struct":
 		b.WriteString("out:=[]byte{'{'};")
 		for _, f := range n.fields {
@@ -264,14 +296,28 @@ func (s *state) jsonEncoder(n *jsonShape, p string) string {
 			} else {
 				b.WriteString("{")
 			}
-			fmt.Fprintf(&b, "if len(out)>1{out=append(out,',')};out=append(out,%sQuote(%s)...);out=append(out,':');part,e:=%s(v.%s);if e!=nil{return nil,e};out=append(out,part...)};", p, jsonTagLiteral(f.tag), fn, f.name)
+			fmt.Fprintf(&b, "if len(out)>1{out=append(out,',')};out=append(out,%sQuote(%s)...);out=append(out,':');part,e:=%s(v.%s,depth+1);if e!=nil{return nil,e};", p, jsonTagLiteral(f.tag), fn, f.name)
+			if f.quoted {
+				fmt.Fprintf(&b, "if string(part)!=\"null\"{part=%sQuote(string(part))};", p)
+			}
+			b.WriteString("out=append(out,part...)};")
 		}
 		b.WriteString("return append(out,'}'),nil")
 	}
-	return s.helper("json-enc:"+n.typ, "JSONEncode", "func $NAME(v "+n.typ+")([]byte,error){"+b.String()+"}")
+	s.helpers[name] = "func " + name + "(v " + n.typ + ",depth int)([]byte,error){" + b.String() + "}"
+	return name
 }
 func (s *state) jsonDecoder(n *jsonShape, p string) string {
+	key := "json-dec:" + n.typ
+	if existing := s.helperNames[key]; existing != "" {
+		return existing
+	}
+	name := s.name("JSONDecode")
+	s.helperNames[key] = name
 	var b strings.Builder
+	if n.kind != "string" && n.kind != "int" && n.kind != "uint" && n.kind != "float" && n.kind != "bool" {
+		b.WriteString("if depth>512{" + "return " + p + "Bad()};")
+	}
 	child := ""
 	if n.elem != nil {
 		child = s.jsonDecoder(n.elem, p)
@@ -285,12 +331,12 @@ func (s *state) jsonDecoder(n *jsonShape, p string) string {
 		method := map[string]string{"int": "ParseInt", "uint": "ParseUint", "float": "ParseFloat"}[n.kind]
 		fmt.Fprintf(&b, "if j.kind=='n'{return nil};if j.kind!='#'{return %sBad()};v,e:=%s%s(j.text,%d);if e!=nil{return e};*dst=(%s)(v);return nil", p, p, method, n.bits, n.typ)
 	case "ptr":
-		fmt.Fprintf(&b, "if j.kind=='n'{*dst=nil;return nil};if *dst==nil{*dst=(%s)(new(%s))};return %s(j,(*%s)(*dst))", n.typ, n.elem.typ, child, n.elem.typ)
+		fmt.Fprintf(&b, "if j.kind=='n'{*dst=nil;return nil};if *dst==nil{*dst=(%s)(new(%s))};return %s(j,(*%s)(*dst),depth+1)", n.typ, n.elem.typ, child, n.elem.typ)
 	case "slice", "array":
 		if n.kind == "slice" {
 			b.WriteString("if j.kind=='n'{*dst=nil;return nil};")
 			if n.bytes {
-				fmt.Fprintf(&b, "if j.kind=='s'{v,e:=%sUnbase64(j.text);if e==nil{*dst=(%s)(v)};return e};", p, n.typ)
+				fmt.Fprintf(&b, "if j.kind=='s'{v,e:=%sUnbase64(j.text);if e==nil{out:=make(%s,len(v));for i,x:=range v{out[i]=(%s)(x)};*dst=out};return e};", p, n.typ, n.elem.typ)
 			}
 		} else {
 			b.WriteString("if j.kind=='n'{return nil};")
@@ -299,34 +345,54 @@ func (s *state) jsonDecoder(n *jsonShape, p string) string {
 		if n.kind == "slice" {
 			fmt.Fprintf(&b, "if len(j.arr)==0{*dst=make(%s,0);return nil};if cap(*dst)>=len(j.arr){*dst=(*dst)[:len(j.arr)]}else{old:=*dst;*dst=make(%s,len(j.arr));copy(*dst,old[:cap(old)])};", n.typ, n.typ)
 		}
-		fmt.Fprintf(&b, "for i,v:=range j.arr{if i>=len(*dst){break};if e:=%s(v,&(*dst)[i]);e!=nil&&first==nil{first=e}};", child)
+		fmt.Fprintf(&b, "for i,v:=range j.arr{if i>=len(*dst){break};if e:=%s(v,&(*dst)[i],depth+1);e!=nil&&first==nil{first=e}};", child)
 		if n.kind == "array" {
 			fmt.Fprintf(&b, "for i:=len(j.arr);i<len(*dst);i++{var zero %s;(*dst)[i]=zero};", n.elem.typ)
 		}
 		b.WriteString("return first")
 	case "map":
-		fmt.Fprintf(&b, "if j.kind=='n'{*dst=nil;return nil};if j.kind!='o'{return %sBad()};if *dst==nil{*dst=make(%s)};var first error;for _,f:=range j.fields{var v %s;if e:=%s(f.value,&v);e!=nil&&first==nil{first=e};(*dst)[(%s)(f.key)]=v};return first", p, n.typ, n.elem.typ, child, n.key.typ)
+		key := "(" + n.key.typ + ")(f.key)"
+		pre := ""
+		if n.key.kind != "string" {
+			method := "ParseInt"
+			if n.key.kind == "uint" {
+				method = "ParseUint"
+			}
+			pre = fmt.Sprintf("k,err:=%s%s(f.key,%d);if err!=nil{if first==nil{first=err};continue};", p, method, n.key.bits)
+			key = "(" + n.key.typ + ")(k)"
+		}
+		fmt.Fprintf(&b, "if j.kind=='n'{*dst=nil;return nil};if j.kind!='o'{return %sBad()};if *dst==nil{*dst=make(%s)};var first error;for _,f:=range j.fields{%svar v %s;if e:=%s(f.value,&v,depth+1);e!=nil&&first==nil{first=e};(*dst)[%s]=v};return first", p, n.typ, pre, n.elem.typ, child, key)
 	case "struct":
 		fmt.Fprintf(&b, "if j.kind=='n'{return nil};if j.kind!='o'{return %sBad()};var first error;for _,f:=range j.fields{var e error;switch f.key{", p)
 		for _, f := range n.fields {
-			fn := s.jsonDecoder(f.shape, p)
-			fmt.Fprintf(&b, "case %s:e=%s(f.value,&dst.%s);", jsonTagLiteral(f.tag), fn, f.name)
+			fn := s.jsonFieldDecoder(f, p)
+			fmt.Fprintf(&b, "case %s:e=%s(f.value,&dst.%s,depth+1);", jsonTagLiteral(f.tag), fn, f.name)
 		}
 		b.WriteString("default:")
 		if len(n.fields) > 0 {
 			for i, f := range n.fields {
-				fn := s.jsonDecoder(f.shape, p)
+				fn := s.jsonFieldDecoder(f, p)
 				if i > 0 {
 					b.WriteString("else ")
 				}
-				fmt.Fprintf(&b, "if %sFold(f.key,%s){e=%s(f.value,&dst.%s)}", p, jsonTagLiteral(f.tag), fn, f.name)
+				fmt.Fprintf(&b, "if %sFold(f.key,%s){e=%s(f.value,&dst.%s,depth+1)}", p, jsonTagLiteral(f.tag), fn, f.name)
 			}
 			b.WriteString(";")
 		}
 		b.WriteString("};if e!=nil&&first==nil{first=e}};return first")
 	}
-	return s.helper("json-dec:"+n.typ, "JSONDecode", "func $NAME(j "+p+"Node,dst *"+n.typ+")error{"+b.String()+"}")
+	s.helpers[name] = "func " + name + "(j " + p + "Node,dst *" + n.typ + ",depth int)error{" + b.String() + "}"
+	return name
 }
+func (s *state) jsonFieldDecoder(f jsonField, p string) string {
+	fn := s.jsonDecoder(f.shape, p)
+	if !f.quoted {
+		return fn
+	}
+	// Go's string option decodes a JSON token from the unquoted field value.
+	return s.helper("json-quoted:"+f.shape.typ, "JSONDecodeQuoted", "func $NAME(j "+p+"Node,dst *"+f.shape.typ+",depth int)error{if j.kind=='n'{return "+fn+"(j,dst,depth)};if j.kind!='s'{return "+p+"Bad()};inner,e:="+p+"Parse([]byte(j.text));if e!=nil{return e};return "+fn+"(inner,dst,depth)}")
+}
+
 func (s *state) jsonStatic(c *ast.CallExpr, fn *ast.SelectorExpr, pn *types.PkgName) bool {
 	mode := fn.Sel.Name
 	if mode == "Valid" && len(c.Args) == 1 {
@@ -354,7 +420,7 @@ func (s *state) jsonStatic(c *ast.CallExpr, fn *ast.SelectorExpr, pn *types.PkgN
 		return false
 	}
 	budget := 128
-	n := s.jsonShape(t, map[types.Type]bool{}, &budget)
+	n := s.jsonShape(t, map[types.Type]*jsonShape{}, &budget)
 	if n == nil {
 		return false
 	}
@@ -364,15 +430,16 @@ func (s *state) jsonStatic(c *ast.CallExpr, fn *ast.SelectorExpr, pn *types.PkgN
 	}
 	var name string
 	if mode == "Marshal" {
-		name = s.jsonEncoder(n, p)
+		enc := s.jsonEncoder(n, p)
+		name = s.helper("json-marshal:"+n.typ, "JSONMarshal", "func $NAME(v "+n.typ+")([]byte,error){return "+enc+"(v,0)}")
 	} else {
 		dec := s.jsonDecoder(n, p)
-		name = s.helper("json-unmarshal:"+n.typ, "JSONUnmarshal", "func $NAME(data []byte,dst *"+n.typ+")error{if dst==nil{return "+p+"Bad()};j,e:="+p+"Parse(data);if e!=nil{return e};return "+dec+"(j,dst)}")
+		name = s.helper("json-unmarshal:"+n.typ, "JSONUnmarshal", "func $NAME(data []byte,dst *"+n.typ+")error{if dst==nil{return "+p+"Bad()};j,e:="+p+"Parse(data);if e!=nil{return e};return "+dec+"(j,dst,0)}")
 	}
 	s.replace(fn, name)
 	s.removed[pn]++
 	s.diag(c, "change", "JSON_STATIC", "Generated reflection-free JSON codec for a statically known data shape.")
-	s.diag(c, "warning", "JSON_ERROR_ABI", "JSON error types/messages and some partial-update edge cases differ; custom marshalers, recursive shapes, embedded fields and interface values require manual review.")
+	s.diag(c, "warning", "JSON_ERROR_ABI", "JSON error types/messages and some partial-update edge cases differ; recursive encoding is depth-bounded; custom marshalers, embedded fields and interface values require manual review.")
 	return true
 }
 

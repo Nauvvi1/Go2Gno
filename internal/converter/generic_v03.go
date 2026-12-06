@@ -411,9 +411,25 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 		}
 		neededImports := map[string]map[string]string{}
 		renderFile := ""
+		// A type from a package already in this package's dependency graph
+		// cannot create a new import cycle when rendered into a specialization.
+		reachable := map[*types.Package]bool{}
+		var visitImport func(*types.Package)
+		visitImport = func(p *types.Package) {
+			if p == nil || reachable[p] {
+				return
+			}
+			reachable[p] = true
+			for _, q := range p.Imports() {
+				visitImport(q)
+			}
+		}
+		for _, p := range g.pkg.Imports() {
+			visitImport(p)
+		}
 		foreignName := func(n *types.Named) (string, bool) {
 			o := n.Obj()
-			if o.Pkg() == nil || o.Pkg() == g.pkg || !o.Exported() || o.Parent() != o.Pkg().Scope() || !supported[o.Pkg().Path()] || o.Pkg().Path() == "fmt" || o.Pkg().Path() == "testing" {
+			if o.Pkg() == nil || o.Pkg() == g.pkg || !o.Exported() || o.Parent() != o.Pkg().Scope() || (!supported[o.Pkg().Path()] && !reachable[o.Pkg()]) || o.Pkg().Path() == "fmt" || o.Pkg().Path() == "testing" {
 				return "", false
 			}
 			ip := o.Pkg().Path()
@@ -469,24 +485,40 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 				var tags []string
 				for i := 0; i < x.NumFields(); i++ {
 					f := x.Field(i)
-					if f.Embedded() {
+					if !f.Exported() && f.Pkg() != g.pkg {
 						return nil, false
 					}
 					v, ok := substitute(f.Type(), env)
 					if !ok {
 						return nil, false
 					}
-					fields = append(fields, types.NewField(f.Pos(), f.Pkg(), f.Name(), v, false))
+					fields = append(fields, types.NewField(f.Pos(), f.Pkg(), f.Name(), v, f.Embedded()))
 					tags = append(tags, x.Tag(i))
 				}
 				return types.NewStruct(fields, tags), true
 			case *types.Interface:
-				if _, ok := st.typeText(x); ok {
-					return x, true
+				if !x.IsMethodSet() {
+					return nil, false
 				}
-				return nil, false
+				methods := make([]*types.Func, 0, x.NumMethods())
+				for i := 0; i < x.NumMethods(); i++ {
+					m := x.Method(i)
+					if !m.Exported() && m.Pkg() != g.pkg {
+						return nil, false
+					}
+					v, ok := substitute(m.Type(), env)
+					if !ok {
+						return nil, false
+					}
+					sig, ok := v.(*types.Signature)
+					if !ok {
+						return nil, false
+					}
+					methods = append(methods, types.NewFunc(m.Pos(), m.Pkg(), m.Name(), sig))
+				}
+				return types.NewInterfaceType(methods, nil).Complete(), true
 			case *types.Signature:
-				if x.TypeParams().Len() != 0 || x.Recv() != nil {
+				if x.TypeParams().Len() != 0 {
 					return nil, false
 				}
 				tuple := func(a *types.Tuple) (*types.Tuple, bool) {
@@ -585,14 +617,17 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 				var fields []string
 				for i := 0; i < x.NumFields(); i++ {
 					f := x.Field(i)
-					if f.Embedded() {
+					if !f.Exported() && f.Pkg() != g.pkg {
 						return "", false
 					}
 					t, ok := render(f.Type())
 					if !ok {
 						return "", false
 					}
-					s := f.Name() + " " + t
+					s := t
+					if !f.Embedded() {
+						s = f.Name() + " " + t
+					}
 					if x.Tag(i) != "" {
 						s += " " + strconv.Quote(x.Tag(i))
 					}
@@ -600,10 +635,22 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 				}
 				return "struct{" + strings.Join(fields, ";") + "}", true
 			case *types.Interface:
-				if text, ok := st.typeText(x); ok {
-					return text, true
+				if !x.IsMethodSet() {
+					return "", false
 				}
-				return "", false
+				var methods []string
+				for i := 0; i < x.NumMethods(); i++ {
+					m := x.Method(i)
+					if !m.Exported() && m.Pkg() != g.pkg {
+						return "", false
+					}
+					txt, ok := render(m.Type())
+					if !ok {
+						return "", false
+					}
+					methods = append(methods, m.Name()+strings.TrimPrefix(txt, "func"))
+				}
+				return "interface{" + strings.Join(methods, ";") + "}", true
 			case *types.Signature:
 				tuple := func(a *types.Tuple, variadic bool) (string, bool) {
 					var texts []string
@@ -739,7 +786,7 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 				}
 				if u.owner == nil {
 					put(u.name, q.v.name)
-					put(u.remove, "")
+					put(u.remove, " ")
 				}
 				covered := []ast.Node{}
 				if u.remove != nil {

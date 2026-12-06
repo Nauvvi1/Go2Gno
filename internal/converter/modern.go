@@ -102,9 +102,12 @@ func unsupportedAPI(pkg, name string) bool {
 			return true
 		}
 	case "encoding/binary":
-		return name == "Read" || name == "Write" || name == "Size"
+		switch name {
+		case "Read", "Write", "Size", "AppendUvarint", "AppendVarint", "PutUvarint", "PutVarint", "Uvarint", "Varint", "ReadVarint", "ReadUvarint":
+			return true
+		}
 	case "errors":
-		return name == "As"
+		return name == "As" || name == "Join"
 	case "crypto/sha256":
 		return name != "Sum256" && name != "Size" && name != "BlockSize"
 	case "io":

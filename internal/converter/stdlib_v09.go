@@ -17,6 +17,7 @@ func prepareStdlib(req Request, fs *token.FileSet, groups map[string]*group, sou
 	// Local seeded RNG preserves the Go sequence. Never rewrite any use of
 	// package-global randomness or an unresolved rand reference.
 	randSafe := true
+	sha256Needed := false
 	for _, g := range groups {
 		for _, f := range g.files {
 			for _, imp := range f.Imports {
@@ -30,6 +31,9 @@ func prepareStdlib(req Request, fs *token.FileSet, groups map[string]*group, sou
 			continue
 		}
 		for _, obj := range g.info.Uses {
+			if obj != nil && obj.Pkg() != nil && obj.Pkg().Path() == "crypto/sha256" && obj.Parent() == obj.Pkg().Scope() && unsupportedAPI("crypto/sha256", obj.Name()) {
+				sha256Needed = true
+			}
 			if obj != nil && obj.Pkg() != nil && obj.Pkg().Path() == "math/rand" && obj.Parent() == obj.Pkg().Scope() {
 				switch obj.Name() {
 				case "New", "NewSource", "Rand", "Source", "Source64":
@@ -47,7 +51,7 @@ func prepareStdlib(req Request, fs *token.FileSet, groups map[string]*group, sou
 		for _, f := range g.files {
 			for _, imp := range f.Imports {
 				ip, _ := strconv.Unquote(imp.Path.Value)
-				if ip == "math/rand" && !randSafe {
+				if (ip == "math/rand" && !randSafe) || (ip == "crypto/sha256" && !sha256Needed) {
 					continue
 				}
 				name, src, license, ok := compatstdlib.Source(ip)

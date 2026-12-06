@@ -490,6 +490,25 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		}
 		p.check(byKey[k])
 	}
+	if next, originals := prepareDotImports(req, fs, byKey, sources); len(originals) > 0 && len(originalTests) == 0 {
+		out, e := ConvertContext(ctx, next)
+		if e != nil {
+			return out, e
+		}
+		if !addsGoTypeErrors(r.Diagnostics, out.Diagnostics) {
+			for n, src := range originals {
+				out.Files = append(out.Files, File{"_go2gno/dot-original/" + n, src})
+				out.note(n, "change", "DOT_IMPORT_QUALIFIED", "Qualified dot-imported identifiers using resolved Go symbols; original source preserved.")
+			}
+			sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Name < out.Files[j].Name })
+			out.Groups = nil
+			out.SourceErrors = 0
+			out.TestErrors = 0
+			out.summarize()
+			return out, nil
+		}
+		r.note("", "warning", "DOT_IMPORT_ROLLBACK", "Dot-import qualification introduced type errors; original imports retained.")
+	}
 	if next, originals := prepareStdlib(req, fs, byKey, sources); len(originals) > 0 {
 		out, e := ConvertContext(ctx, next)
 		if e != nil {
@@ -500,6 +519,9 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 				out.Files = append(out.Files, File{"_go2gno/stdlib-original/" + n, src})
 				out.note(n, "change", "STDLIB_PORT", "Redirected supported standard-library imports to bundled pure-Go compatibility sources; original source preserved.")
 				out.note(n, "warning", "STDLIB_PORT_ABI", "Bundled port changes package/type identity and may have different performance; validate in GnoVM.")
+				if strings.Contains(src, `"crypto/sha256"`) || strings.Contains(src, `"crypto/sha512"`) || strings.Contains(src, `"crypto/hmac"`) {
+					out.note(n, "warning", "CRYPTO_PORT_REVIEW", "Pure-Go cryptographic compatibility sources have not been independently audited; VM timing, security and gas costs are not guaranteed.")
+				}
 			}
 			sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Name < out.Files[j].Name })
 			sort.SliceStable(out.Diagnostics, func(i, j int) bool {
@@ -1013,9 +1035,13 @@ func (s *state) call(c *ast.CallExpr) bool {
 				s.jsonStatic(c, fn, p)
 			}
 		} else if p.Imported().Path() == "errors" {
-			s.errorAs(c, fn, p)
+			if !s.errorJoin(c, fn, p) {
+				s.errorAs(c, fn, p)
+			}
 		} else if p.Imported().Path() == "encoding/binary" {
-			s.binaryStatic(c, fn, p)
+			if !s.binaryVarint(c, fn, p) {
+				s.binaryStatic(c, fn, p)
+			}
 		} else if p.Imported().Path() == "cmp" {
 			s.compareCall(c, fn, p)
 		} else if p.Imported().Path() == "slices" || p.Imported().Path() == "maps" {
