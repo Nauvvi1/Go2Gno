@@ -95,7 +95,6 @@ func TestSupportedTransforms(t *testing.T) {
 }
 func TestUnsupported(t *testing.T) {
 	cases := []struct{ name, src, rule string }{
-		{"float min", "func F(a,b float64)float64{return min(a,b)}", "MINMAX_TYPE"},
 		{"NaN map clear", "func F(a map[float64]int){clear(a)}", "CLEAR_KEY"},
 		{"generics", "func F[T any](a T) T{return a}", "GENERICS"},
 		{"goroutine", "func F(){go F()}", "GOROUTINE"},
@@ -105,8 +104,8 @@ func TestUnsupported(t *testing.T) {
 		{"network", "import \"net/http\"\nvar _ = http.Get", "IMPORT_REVIEW"},
 		{"bad syntax", "func F( {", "GO_SYNTAX"},
 		{"unknown symbol", "func F(){notDefined()}", "GO_TYPE"},
-		{"generic lib unsupported", "import \"slices\"\nfunc F(a []int){slices.Grow(a,1)}", "GENERIC_LIBRARY"},
-		{"partial generic import", "import \"slices\"\nfunc F(a []int){slices.Reverse(a);slices.Grow(a,1)}", "GENERIC_IMPORT"},
+		{"generic lib unsupported", "import \"slices\"\nfunc F(a []int){_ = slices.All(a)}", "GENERIC_LIBRARY"},
+		{"partial generic import", "import \"slices\"\nfunc F(a []int){slices.Reverse(a);_ = slices.All(a)}", "GENERIC_IMPORT"},
 		{"complex", "var X complex128", "UNSUPPORTED_TYPE"},
 		{"build tag", "//go:build linux\n\nfunc F(){}", "GO_DIRECTIVE"},
 	}

@@ -47,7 +47,7 @@ func main() {
 	case "convert":
 		e = convert(os.Args[2:])
 	case "version", "--version":
-		fmt.Println("go2gno 0.5.0")
+		fmt.Println("go2gno 0.7.0")
 	case "help", "-h", "--help":
 		usage()
 	default:
@@ -59,7 +59,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("Go2Gno 0.5.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-architecture auto|pure|realm] [-build-tags appengine,safe,noasm] [-validate] [-packages .,subdir] [-exclude-functions file_test.go:TestName] [-closed-world] [-prune-unused-generics] [-fetch-deps] [-save-source input.zip] [-revision commit] [-skip-tests] [-exclude-tests file_test.go] [-validator docker|local] <file|directory|zip|github-url>\n  go2gno version")
+	fmt.Println("Go2Gno 0.7.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-architecture auto|pure|realm] [-build-tags appengine,safe,noasm] [-validate] [-packages .,subdir] [-exclude-functions file_test.go:TestName] [-closed-world] [-prune-unused-generics] [-fetch-deps] [-save-source input.zip] [-revision commit] [-skip-tests] [-exclude-tests file_test.go] [-validator docker|local] [-validation-packages 64] [-validation-timeout 5m] <file|directory|zip|github-url>\n  go2gno version")
 }
 func serve(args []string) error {
 	f := flag.NewFlagSet("serve", flag.ContinueOnError)
@@ -142,19 +142,24 @@ func convert(args []string) error {
 	check := f.Bool("validate", false, "run official Gno lint/test")
 	skipTests := f.Bool("skip-tests", false, "exclude tests from migration and preserve originals")
 	excludeTests := f.String("exclude-tests", "", "comma-separated relative _test.go paths to preserve but exclude")
-	include := f.String("packages", "", "comma-separated exact package directories, . for root")
+	include := f.String("packages", "", "comma-separated root package directories and their bundled dependencies, . for root")
 	excludeFuncs := f.String("exclude-functions", "", "comma-separated relative _test.go:FunctionName")
-	closed := f.Bool("closed-world", false, "specialize exported generic functions for observed uses; changes public API")
+	closed := f.Bool("closed-world", false, "specialize exported generic declarations and supported math/big.Int API for observed uses; changes public API")
 	fetchDeps := f.Bool("fetch-deps", false, "download checksum-pinned dependency packages from Go proxy")
 	revision := f.String("revision", "", "pin GitHub import to commit hash")
 	prune := f.Bool("prune-unused-generics", false, "explicitly omit uninstantiated generic declarations in closed-world groups, retaining originals")
 	snapshot := f.String("save-source", "", "save original imported source ZIP for reproducible QA")
 	mode := f.String("validator", "docker", "docker or local (trusted code only)")
+	maxValidationPackages := f.Int("validation-packages", 64, "CLI maximum Gno packages (1-64)")
+	validationTimeout := f.Duration("validation-timeout", 300*time.Second, "CLI total Gno validation budget (1s-10m)")
 	if e := f.Parse(args); e != nil {
 		return e
 	}
 	if f.NArg() != 1 {
 		return fmt.Errorf("specify one input path or GitHub URL")
+	}
+	if *maxValidationPackages < 1 || *maxValidationPackages > 64 || *validationTimeout < time.Second || *validationTimeout > 10*time.Minute {
+		return fmt.Errorf("invalid CLI validation limits")
 	}
 	if *mode != "docker" && *mode != "local" {
 		return fmt.Errorf("invalid validator mode")
@@ -227,7 +232,11 @@ func convert(args []string) error {
 		return e
 	}
 	if *check {
-		r.Validation = validator.New(*mode).Validate(context.Background(), r)
+		runner := validator.New(*mode)
+		runner.MaxPackages = *maxValidationPackages
+		runner.Timeout = *validationTimeout
+		runner.LogLimit = 1 << 20
+		r.Validation = runner.Validate(context.Background(), r)
 	}
 	if e = os.Mkdir(*out, 0755); e != nil {
 		return fmt.Errorf("output must be a new directory: %w", e)
@@ -253,6 +262,9 @@ func convert(args []string) error {
 		fmt.Println(r.Validation.Output)
 		if !r.Validation.OutputTruncated {
 			fmt.Printf("Test outcomes (including subtests): %d passed, %d failed, %d skipped\n", r.Validation.TestsPassed, r.Validation.TestsFailed, r.Validation.TestsSkipped)
+			if len(r.Validation.GasSamples) > 0 {
+				fmt.Printf("GAS: %d top-level test measurements saved in report (not per-call costs)\n", len(r.Validation.GasSamples))
+			}
 		}
 	}
 	if r.Errors > 0 || (*check && r.Validation.Status != "passed") {

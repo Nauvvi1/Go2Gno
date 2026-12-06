@@ -118,7 +118,7 @@ func TestV02Stdlib(t *testing.T) {
 	r := one(t, `package p
 import("fmt";"sort";"time";"errors")
 func F(){fmt.Println(1);sort.Slice([]int{1},func(i,j int)bool{return false});time.Sleep(1);var e error;errors.As(e,&e)}`)
-	if !hasRule(r, "STDLIB_API", "error") || !hasRule(r, "SORT_REVIEW", "error") {
+	if !hasRule(r, "STDLIB_API", "error") || !hasRule(r, "SORT_TYPED", "change") {
 		t.Fatal(r.Diagnostics)
 	}
 }

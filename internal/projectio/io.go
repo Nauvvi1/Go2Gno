@@ -70,7 +70,7 @@ func FetchGitHubRevision(ctx context.Context, raw, requested string) ([]converte
 	if e != nil {
 		return nil, e
 	}
-	q.Header.Set("User-Agent", "Go2Gno/0.5.0")
+	q.Header.Set("User-Agent", "Go2Gno/0.7.0")
 	res, e := cl.Do(q)
 	if e != nil {
 		return nil, fmt.Errorf("GitHub import: %w", e)

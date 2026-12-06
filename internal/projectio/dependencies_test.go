@@ -89,3 +89,26 @@ func TestV05StreamingDependencyArchive(t *testing.T) {
 		t.Fatal("checksum bypass")
 	}
 }
+
+func TestV06SelectiveLargeSource(t *testing.T) {
+	m, v := "example.com/huge", "v1.0.0"
+	data, sum := depArchive(t, m, v, map[string]string{"go.mod": "module " + m + "\n", "main.go": "package huge\nfunc Value()int{return 7}", "unused/large.go": "package unused\n//" + strings.Repeat("z", 33<<20)})
+	files := []converter.File{{Name: "go.mod", Content: "module example.com/main\nrequire " + m + " " + v + "\n"}, {Name: "go.sum", Content: m + " " + v + " " + sum + "\n"}, {Name: "main.go", Content: "package p\nimport \"" + m + "\"\nfunc F()int{return huge.Value()}"}}
+	b, e := bundleDependencies(context.Background(), files, []string{"."}, false, func(context.Context, string, string) ([]byte, error) { return data, nil })
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, f := range b.Files {
+		if strings.Contains(f.Name, "unused/") {
+			t.Fatal(f.Name)
+		}
+	}
+	r, e := converter.Convert(converter.Request{Files: b.Files, IncludePackages: b.Packages})
+	if e != nil || r.Errors != 0 {
+		t.Fatal(e, r.Diagnostics)
+	}
+	files[2].Content = "package p\nimport _ \"" + m + "/unused\""
+	if _, e = bundleDependencies(context.Background(), files, nil, false, func(context.Context, string, string) ([]byte, error) { return data, nil }); e == nil {
+		t.Fatal("selected source limit bypassed")
+	}
+}

@@ -57,14 +57,20 @@ type Diagnostic struct {
 	Rule     string `json:"rule"`
 	Message  string `json:"message"`
 }
+type GasSample struct {
+	Package string `json:"package"`
+	Test    string `json:"test"`
+	Gas     uint64 `json:"gas"`
+}
 type Validation struct {
-	Status          string `json:"status"`
-	Output          string `json:"output"`
-	Packages        int    `json:"packages"`
-	TestsPassed     int    `json:"testsPassed"`
-	TestsFailed     int    `json:"testsFailed"`
-	TestsSkipped    int    `json:"testsSkipped"`
-	OutputTruncated bool   `json:"outputTruncated,omitempty"`
+	Status          string      `json:"status"`
+	Output          string      `json:"output"`
+	Packages        int         `json:"packages"`
+	TestsPassed     int         `json:"testsPassed"`
+	TestsFailed     int         `json:"testsFailed"`
+	TestsSkipped    int         `json:"testsSkipped"`
+	OutputTruncated bool        `json:"outputTruncated,omitempty"`
+	GasSamples      []GasSample `json:"gasSamples,omitempty"`
 }
 type Result struct {
 	Files             []File            `json:"files"`
@@ -484,6 +490,26 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		}
 		p.check(byKey[k])
 	}
+	if next, originals := prepareBigInt(req, fs, byKey, sources); len(originals) > 0 && len(originalTests) == 0 {
+		out, e := ConvertContext(ctx, next)
+		if e != nil {
+			return out, e
+		}
+		if !addsGoTypeErrors(r.Diagnostics, out.Diagnostics) {
+			for n, src := range originals {
+				out.Files = append(out.Files, File{"_go2gno/big-original/" + n, src})
+				out.note(n, "change", "BIGINT_RUNTIME", "Replaced supported math/big.Int API with bundled arbitrary-precision integer runtime; original source preserved.")
+				out.note(n, "warning", "BIGINT_ABI", "Closed-world compatibility subset: type identity, implicit formatting/serialization interfaces, gas costs and cryptographic timing are not equivalent to full math/big. Validate explicitly.")
+			}
+			sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Name < out.Files[j].Name })
+			out.Groups = nil
+			out.SourceErrors = 0
+			out.TestErrors = 0
+			out.summarize()
+			return out, nil
+		}
+		r.note("go.mod", "warning", "BIGINT_ROLLBACK", "Integer compatibility adaptation introduced new Go type errors; original math/big import retained.")
+	}
 	// Collect names across each package so generated helpers cannot collide.
 	used := map[*group]map[string]bool{}
 	for _, g := range byKey {
@@ -500,7 +526,7 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 			})
 		}
 	}
-	if req.specializationPass < 2 {
+	if req.specializationPass < 4 {
 		genericReq := req
 		if len(originalTests) > 0 {
 			genericReq.Files = append([]File(nil), req.Files...)
@@ -520,6 +546,22 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 			out, err := ConvertContext(ctx, next)
 			if err != nil {
 				return out, err
+			}
+			// Roll back a specialization that breaks the original Go type check.
+			rejected := addsGoTypeErrors(r.Diagnostics, out.Diagnostics)
+			if rejected {
+				fallback := req
+				fallback.specializationPass = 4
+				safe, e := ConvertContext(ctx, fallback)
+				if e != nil {
+					return safe, e
+				}
+				safe.note("", "warning", "GENERIC_ROLLBACK", "A specialization introduced new Go type errors; reverted it. Original declarations remain visible for review.")
+				safe.Groups = nil
+				safe.SourceErrors = 0
+				safe.TestErrors = 0
+				safe.summarize()
+				return safe, nil
 			}
 			if len(originalTests) > 0 {
 				for _, name := range names {
@@ -718,6 +760,7 @@ type state struct {
 	originalModule, dir  string
 	localImports         map[string]string
 	discarded            map[*ast.CallExpr]bool
+	generatedImports     map[string]string
 }
 
 func (s *state) diag(n ast.Node, sev, rule, msg string) {
@@ -758,10 +801,18 @@ func (s *state) typeText(t types.Type) (string, bool) {
 		return v.Name(), true
 	case *types.Named:
 		o := v.Obj()
+		if o == types.Universe.Lookup("error") {
+			return "error", true
+		}
 		if o.Pkg() != s.pkg || s.pkg == nil || o.Parent() != s.pkg.Scope() || v.TypeArgs().Len() != 0 {
 			return "", false
 		}
 		return o.Name(), true
+	case *types.Interface:
+		if v.Empty() {
+			return "interface{}", true
+		}
+		return "", false
 	case *types.Slice:
 		x, ok := s.typeText(v.Elem())
 		return "[]" + x, ok
@@ -780,6 +831,9 @@ func (s *state) typeText(t types.Type) (string, bool) {
 	}
 }
 func (s *state) call(c *ast.CallExpr) bool {
+	if s.explicitLibrary(c) {
+		return true
+	}
 	switch fn := c.Fun.(type) {
 	case *ast.Ident:
 		obj, ok := s.info.Uses[fn].(*types.Builtin)
@@ -812,6 +866,8 @@ func (s *state) call(c *ast.CallExpr) bool {
 			s.compareCall(c, fn, p)
 		} else if p.Imported().Path() == "slices" || p.Imported().Path() == "maps" {
 			s.library(c, fn, p)
+		} else if p.Imported().Path() == "sort" {
+			s.sortV07(c, fn, p)
 		} else if p.Imported().Path() == "time" && fn.Sel.Name == "Now" {
 			s.diag(c, "warning", "TIME_REVIEW", "Gno time reflects chain context, not the original wall clock.")
 		}
@@ -826,14 +882,21 @@ func (s *state) minmax(c *ast.CallExpr, name string) bool {
 		return true
 	}
 	b, ok := types.Unalias(tv.Type).Underlying().(*types.Basic)
-	if !ok || b.Info()&(types.IsInteger|types.IsString) == 0 {
-		s.diag(c, "error", "MINMAX_TYPE", "Only integer and string min/max can be safely converted. Floating-point NaN and signed zero require special handling.")
+	if !ok || b.Info()&(types.IsInteger|types.IsString|types.IsFloat) == 0 {
+		s.diag(c, "error", "MINMAX_TYPE", "Only concrete ordered types can be safely converted.")
 		return true
 	}
 	if tv.Value != nil {
 		v := tv.Value.ExactString()
 		if tv.Value.Kind() == constant.String {
 			v = strconv.Quote(constant.StringVal(tv.Value))
+		} else if tv.Value.Kind() == constant.Float {
+			parts := strings.Split(v, "/")
+			if len(parts) == 2 {
+				v = "(" + parts[0] + ".0/" + parts[1] + ".0)"
+			} else if !strings.ContainsAny(v, ".eE") {
+				v += ".0"
+			}
 		} else if b.Kind() == types.UntypedRune {
 			v = "('\\x00' + (" + v + "))"
 		}
@@ -860,11 +923,29 @@ func (s *state) minmax(c *ast.CallExpr, name string) bool {
 	if name == "max" {
 		op = ">"
 	}
+	float := b.Info()&types.IsFloat != 0
+	mathAlias := ""
+	if float && len(c.Args) > 1 {
+		var yes bool
+		mathAlias, yes = s.helperImport("math", "Math")
+		if !yes {
+			s.diag(c, "error", "MINMAX_TYPE", "Cannot safely add math import for float signed-zero semantics.")
+			return true
+		}
+	}
 	for i := range c.Args {
 		a := fmt.Sprintf("a%d", i)
 		args = append(args, a+" "+typ)
 		if i > 0 {
-			body += fmt.Sprintf("if %s %s result { result = %s }\n", a, op, a)
+			if float {
+				neg := mathAlias + ".Signbit(float64(" + a + "))"
+				if name == "max" {
+					neg = "!" + neg
+				}
+				body += fmt.Sprintf("if %s!=%s{return %s};if result!=result{return result};if %s %s result || (%s==0&&result==0&&%s){result=%s}\n", a, a, a, a, op, a, neg, a)
+			} else {
+				body += fmt.Sprintf("if %s %s result { result = %s }\n", a, op, a)
+			}
 		}
 	}
 	body += "return result"
@@ -907,11 +988,17 @@ func (s *state) clear(c *ast.CallExpr) {
 	s.diag(c, "change", "BUILTIN_CLEAR", "Replaced clear with a typed loop; operand evaluated once.")
 }
 func (s *state) library(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.PkgName) {
+	if s.libraryV07(c, fn, p) || s.libraryV06(c, fn, p) {
+		return
+	}
 	name := p.Imported().Path() + "." + fn.Sel.Name
 	if len(c.Args) == 0 {
 		return
 	}
 	t := s.info.TypeOf(c.Args[0])
+	if sig, ok := s.info.TypeOf(c.Fun).(*types.Signature); ok && sig.Params().Len() > 0 {
+		t = sig.Params().At(0).Type()
+	}
 	typ, ok := s.typeText(t)
 	if !ok {
 		s.diag(c, "error", "LIBRARY_TYPE", name+": unsupported concrete type.")
@@ -1003,7 +1090,7 @@ func (s *state) library(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.PkgName)
 		return
 	}
 	// Some stdlib functions accept different named container types. Preserve only identical signatures.
-	if len(c.Args) == 2 && (name == "maps.Copy" || name == "maps.Equal" || name == "slices.Equal") && (s.info.TypeOf(c.Args[1]) == nil || !types.Identical(t, s.info.TypeOf(c.Args[1]))) {
+	if len(c.Args) == 2 && (name == "maps.Copy" || name == "maps.Equal" || name == "slices.Equal") && (s.info.TypeOf(c.Args[1]) == nil || !types.AssignableTo(s.info.TypeOf(c.Args[1]), t)) {
 		s.diag(c, "error", "LIBRARY_TYPE", "Mixed named containers require manual adaptation.")
 		return
 	}
@@ -1109,6 +1196,11 @@ func (s *state) run(f *ast.File) {
 			if id, ok := v.X.(*ast.Ident); ok {
 				if pn, ok := s.info.Uses[id].(*types.PkgName); ok && unsupportedAPI(pn.Imported().Path(), v.Sel.Name) {
 					if pn.Imported().Path() == "sort" {
+						for _, e := range s.edits {
+							if e.start == s.file.Offset(v.Pos()) && e.end == s.file.Offset(v.End()) {
+								return false
+							}
+						}
 						s.diag(v, "error", "SORT_REVIEW", "Gno does not implement sort callback helpers; use sort.Interface.")
 					} else {
 						s.diag(v, "error", "STDLIB_API", pn.Imported().Path()+"."+v.Sel.Name+" is not implemented in the documented Gno API.")
@@ -1116,6 +1208,11 @@ func (s *state) run(f *ast.File) {
 				}
 			}
 		case *ast.IndexListExpr:
+			for _, e := range s.edits {
+				if e.start == s.file.Offset(v.Pos()) && e.end == s.file.Offset(v.End()) {
+					return false
+				}
+			}
 			s.diag(v, "error", "GENERIC_INSTANTIATION", "Explicit generic type arguments require migration.")
 		case *ast.Ident:
 			if obj := s.info.Defs[v]; obj != nil && v.Name != "_" && v.Name != "init" && v.Name != "main" && (types.Universe.Lookup(v.Name) != nil || v.Name == "cur" || v.Name == "realm" || v.Name == "address" || v.Name == "cross" || v.Name == "revive") {
@@ -1205,11 +1302,32 @@ func (s *state) run(f *ast.File) {
 	}
 }
 func (s *state) output(f *ast.File) string {
+	// Add generated imports with collision-free aliases.
+	if len(s.generatedImports) > 0 {
+		keys := make([]string, 0, len(s.generatedImports))
+		for p := range s.generatedImports {
+			keys = append(keys, p)
+		}
+		sort.Strings(keys)
+		var lines []string
+		for _, p := range keys {
+			lines = append(lines, "import "+s.generatedImports[p]+" "+strconv.Quote(p))
+		}
+		pos := s.file.Offset(f.Name.End())
+		j := pos
+		for j < len(s.src) && (s.src[j] == ' ' || s.src[j] == '\t') {
+			j++
+		}
+		if j < len(s.src) && s.src[j] == ';' {
+			pos = j + 1
+		}
+		s.edits = append(s.edits, edit{pos, pos, "\n" + strings.Join(lines, "\n") + "\n"})
+	}
 	// Remove slices/maps imports only when every referenced qualifier was converted.
 	removePaths := map[string]bool{}
 	for _, imp := range f.Imports {
 		ip, _ := strconv.Unquote(imp.Path.Value)
-		if ip == "encoding/json" || ip == "fmt" {
+		if ip == "encoding/json" || ip == "fmt" || ip == "sort" {
 			if s.fullyReplaced(f, ip) {
 				removePaths[ip] = true
 			}
@@ -1263,7 +1381,15 @@ func (s *state) output(f *ast.File) string {
 			}
 		}
 		if all {
-			s.replace(gd, "")
+			end := s.file.Offset(gd.End())
+			j := end
+			for j < len(s.src) && (s.src[j] == ' ' || s.src[j] == '\t') {
+				j++
+			}
+			if j < len(s.src) && s.src[j] == ';' {
+				end = j + 1
+			}
+			s.edits = append(s.edits, edit{s.file.Offset(gd.Pos()), end, ""})
 		} else {
 			for _, sp := range gd.Specs {
 				ip, _ := strconv.Unquote(sp.(*ast.ImportSpec).Path.Value)
@@ -1290,7 +1416,12 @@ func (s *state) output(f *ast.File) string {
 			}
 		}
 	}
-	sort.SliceStable(s.edits, func(i, j int) bool { return s.edits[i].start > s.edits[j].start })
+	sort.SliceStable(s.edits, func(i, j int) bool {
+		if s.edits[i].start == s.edits[j].start {
+			return s.edits[i].end > s.edits[j].end
+		}
+		return s.edits[i].start > s.edits[j].start
+	})
 	out := s.src
 	limit := len(out)
 	for _, e := range s.edits {

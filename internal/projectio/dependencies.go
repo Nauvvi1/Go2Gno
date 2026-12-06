@@ -149,6 +149,9 @@ func checkedModuleZip(data []byte, m, v, sum string) (map[string]string, error) 
 	return checkedModuleZipBudget(data, m, v, sum, new(int64))
 }
 func checkedModuleZipBudget(data []byte, m, v, sum string, aggregate *int64) (map[string]string, error) {
+	return verifyModuleZip(data, m, v, sum, aggregate, true)
+}
+func verifyModuleZip(data []byte, m, v, sum string, aggregate *int64, retain bool) (map[string]string, error) {
 	if len(data) > maxDependencyArchive {
 		return nil, fmt.Errorf("dependency ZIP too large")
 	}
@@ -188,7 +191,7 @@ func checkedModuleZipBudget(data []byte, m, v, sum string, aggregate *int64) (ma
 			return nil, e
 		}
 		h := sha256.New()
-		keep := !f.FileInfo().IsDir() && converter.AllowedName(rel) && !strings.HasSuffix(rel, "_test.go")
+		keep := retain && !f.FileInfo().IsDir() && converter.AllowedName(rel) && !strings.HasSuffix(rel, "_test.go")
 		var buf bytes.Buffer
 		var w io.Writer = h
 		if keep {
@@ -287,6 +290,12 @@ func bundleDependencies(ctx context.Context, files []converter.File, scope []str
 		b.Files = append(b.Files, converter.File{Name: n, Content: s})
 		return nil
 	}
+	expanded, e := converter.ResolvePackageScope(files, scope, skipTests)
+	if e != nil {
+		return b, e
+	}
+	scope = expanded
+	b.Packages = append([]string(nil), scope...)
 	selected := map[string]bool{}
 	for _, d := range scope {
 		selected[d] = true
@@ -316,7 +325,7 @@ func bundleDependencies(ctx context.Context, files []converter.File, scope []str
 			return b, e
 		}
 	}
-	fetched := map[string]map[string]string{}
+	fetched := map[string]*zip.Reader{}
 	dirs := map[string]string{}
 	processed := map[string]bool{}
 	scopeSeen := map[string]bool{}
@@ -325,7 +334,6 @@ func bundleDependencies(ctx context.Context, files []converter.File, scope []str
 	}
 	compressed := 0
 	var inflated int64
-	retained := 0
 	for idx := 0; idx < len(imports); idx++ {
 		if e = ctx.Err(); e != nil {
 			return b, e
@@ -374,17 +382,30 @@ func bundleDependencies(ctx context.Context, files []converter.File, scope []str
 			if compressed > maxDependencyArchive {
 				return b, fmt.Errorf("aggregate dependency download limit")
 			}
-			contents, e := checkedModuleZipBudget(data, m, v, sum, &inflated)
+			if _, e = verifyModuleZip(data, m, v, sum, &inflated, false); e != nil {
+				return b, e
+			}
+			zr, e := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 			if e != nil {
 				return b, e
 			}
-			for _, src := range contents {
-				retained += len(src)
+			fetched[m] = zr
+			contents := map[string]string{}
+			prefix := m + "@" + v + "/"
+			for _, entry := range zr.File {
+				n := strings.TrimPrefix(entry.Name, prefix)
+				if path.Dir(n) != "." || !converter.MetadataName(n) || entry.FileInfo().IsDir() {
+					continue
+				}
+				if strings.EqualFold(n, "go.sum") || strings.EqualFold(n, "go2gno-source.json") {
+					continue
+				}
+				src, e := readVerifiedEntry(entry, converter.MaxBytes-used)
+				if e != nil {
+					return b, e
+				}
+				contents[n] = src
 			}
-			if retained > maxDependencyArchive {
-				return b, fmt.Errorf("aggregate dependency source cache limit")
-			}
-			fetched[m] = contents
 			h := sha256.Sum256([]byte(m + "@" + v))
 			dir := fmt.Sprintf("deps/dep_%x", h[:6])
 			dirs[m] = dir
@@ -422,7 +443,8 @@ func bundleDependencies(ctx context.Context, files []converter.File, scope []str
 		}
 		found := false
 		// Limit bundled code to the referenced package. Never bundle dependency tests.
-		for n, s := range fetched[m] {
+		for _, entry := range fetched[m].File {
+			n := strings.TrimPrefix(entry.Name, m+"@"+v+"/")
 			want := rel
 			if want == "" {
 				want = "."
@@ -431,6 +453,10 @@ func bundleDependencies(ctx context.Context, files []converter.File, scope []str
 				continue
 			}
 			found = true
+			s, e := readVerifiedEntry(entry, converter.MaxBytes-used)
+			if e != nil {
+				return b, e
+			}
 			dest := dirs[m] + "/" + n
 			if e = add(dest, s); e != nil {
 				return b, e
@@ -456,4 +482,25 @@ func bundleDependencies(ctx context.Context, files []converter.File, scope []str
 	sort.Slice(b.Files, func(i, j int) bool { return b.Files[i].Name < b.Files[j].Name })
 	sort.Strings(b.Packages)
 	return b, nil
+}
+
+// Archives are fully hashed before this function is used. Retain compressed
+// archives only; inflate requested source files under the final project budget.
+func readVerifiedEntry(f *zip.File, remaining int) (string, error) {
+	if remaining < 0 || f.UncompressedSize64 > uint64(remaining) {
+		return "", fmt.Errorf("selected dependency source exceeds project limit")
+	}
+	rd, e := f.Open()
+	if e != nil {
+		return "", e
+	}
+	defer rd.Close()
+	b, e := io.ReadAll(io.LimitReader(rd, int64(remaining)+1))
+	if e != nil {
+		return "", e
+	}
+	if len(b) > remaining || uint64(len(b)) != f.UncompressedSize64 {
+		return "", fmt.Errorf("invalid selected dependency source size")
+	}
+	return string(b), nil
 }

@@ -30,7 +30,7 @@ type genericVariant struct {
 	text []string
 }
 
-func planStructured(req Request, fs *token.FileSet, groups map[string]*group, keys []string, sources map[string]string, used map[*group]map[string]bool) (map[string][]edit, map[string]string, []specialization) {
+func planStructured(req Request, fs *token.FileSet, groups map[string]*group, keys []string, sources map[string]string, used map[*group]map[string]bool, external []*group) (map[string][]edit, map[string]string, []specialization) {
 	changes := map[string][]edit{}
 	appended := map[string]string{}
 	var notes []specialization
@@ -191,15 +191,43 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 			}
 			return nil
 		}
+		shadowed := map[string]bool{}
+		for id, def := range g.info.Defs {
+			if def != nil && owning(id) != nil {
+				shadowed[id.Name] = true
+			}
+		}
+		type paramUse struct {
+			id *ast.Ident
+			tp *types.TypeParam
+		}
+		paramUses := map[*genericUnit][]paramUse{}
+		for id, obj := range g.info.Uses {
+			tn, ok := obj.(*types.TypeName)
+			if !ok {
+				continue
+			}
+			tp, ok := tn.Type().(*types.TypeParam)
+			if !ok {
+				continue
+			}
+			if u := owning(id); u != nil {
+				paramUses[u] = append(paramUses[u], paramUse{id, tp})
+			}
+		}
 		type ref struct {
 			id     *ast.Ident
 			node   ast.Node
 			target *genericUnit
 			in     types.Instance
+			prefix string
 		}
 		var roots []ref
 		refs := map[*genericUnit][]ref{}
 		for id, obj := range g.info.Uses {
+			if parents[id] == nil {
+				continue
+			}
 			target := units[obj]
 			if target == nil {
 				continue
@@ -228,11 +256,101 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 					break
 				}
 			}
-			rr := ref{id, n, target, in}
+			rr := ref{id: id, node: n, target: target, in: in}
 			if owner := owning(id); owner != nil {
+				// Constraints vanish with the type parameter list. A nested edit
+				// there would overlap its deletion and leave a generic signature.
+				if owner.remove != nil && id.Pos() >= owner.remove.Pos() && id.End() <= owner.remove.End() {
+					continue
+				}
 				refs[owner] = append(refs[owner], rr)
 			} else {
 				roots = append(roots, rr)
+			}
+		}
+		// A qualified reference in a different package must retain its qualifier.
+		// Rewrite only closed, concrete uses; unresolved references block the component.
+		for _, other := range external {
+			if other.info == nil {
+				valid = false
+				break
+			}
+			op := map[ast.Node]ast.Node{}
+			for _, f := range other.files {
+				var stack []ast.Node
+				ast.Inspect(f, func(n ast.Node) bool {
+					if n == nil {
+						stack = stack[:len(stack)-1]
+						return true
+					}
+					if len(stack) > 0 {
+						op[n] = stack[len(stack)-1]
+					}
+					stack = append(stack, n)
+					return true
+				})
+			}
+			for id, obj := range other.info.Uses {
+				target := units[obj]
+				if target == nil {
+					continue
+				}
+				sel, ok := op[id].(*ast.SelectorExpr)
+				if !ok || sel.Sel != id {
+					valid = false
+					break
+				}
+				qualifier, ok := sel.X.(*ast.Ident)
+				if !ok {
+					valid = false
+					break
+				}
+				in, ok := other.info.Instances[id]
+				if !ok {
+					valid = false
+					break
+				}
+				var n ast.Node = sel
+				switch p := op[sel].(type) {
+				case *ast.IndexExpr:
+					if p.X == sel {
+						n = p
+					}
+				case *ast.IndexListExpr:
+					if p.X == sel {
+						n = p
+					}
+				}
+				// Edits inside generic declarations are deferred until those declarations
+				// have concrete variants. This avoids rewriting a polymorphic ABI.
+				for a := ast.Node(n); a != nil; a = op[a] {
+					switch d := a.(type) {
+					case *ast.FuncDecl:
+						if d.Type.TypeParams != nil {
+							valid = false
+						}
+						if d.Recv != nil {
+							ast.Inspect(d.Recv, func(x ast.Node) bool {
+								switch x.(type) {
+								case *ast.IndexExpr, *ast.IndexListExpr:
+									valid = false
+								}
+								return valid
+							})
+						}
+					case *ast.TypeSpec:
+						if d.TypeParams != nil {
+							valid = false
+						}
+					}
+				}
+				if !valid {
+					break
+				}
+				roots = append(roots, ref{id: id, node: n, target: target, in: in, prefix: qualifier.Name + "."})
+			}
+			if !valid {
+				break
 			}
 		}
 		// A recursive specialization is finite when its concrete argument vector
@@ -486,14 +604,9 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 					valid = false
 					return nil
 				} // reject shadowing of concrete type names in cloned declarations
-				for id, def := range g.info.Defs {
-					if def == nil || owning(id) == nil {
-						continue
-					}
-					if id.Name == text {
-						valid = false
-						return nil
-					}
+				if shadowed[text] {
+					valid = false
+					return nil
 				}
 				args = append(args, t)
 				texts = append(texts, text)
@@ -502,7 +615,7 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 			if v := u.variants[key]; v != nil {
 				return v
 			}
-			if len(queue) >= 256 || len(u.variants) >= 32 {
+			if len(queue) >= 512 || len(u.variants) >= 64 {
 				valid = false
 				return nil
 			}
@@ -529,7 +642,7 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 				break
 			}
 			tf := fs.File(r.node.Pos())
-			localChanges[tf.Name()] = append(localChanges[tf.Name()], edit{tf.Offset(r.node.Pos()), tf.Offset(r.node.End()), v.name})
+			localChanges[tf.Name()] = append(localChanges[tf.Name()], edit{tf.Offset(r.node.Pos()), tf.Offset(r.node.End()), r.prefix + v.name})
 		}
 		// Process dependency closure: constructor body references, method receivers,
 		// and nested generic calls acquire concrete type arguments from the current clone.
@@ -585,10 +698,8 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 						break
 					}
 				}
-				for id, obj := range g.info.Uses {
-					if id.Pos() < u.node.Pos() || id.End() > u.node.End() {
-						continue
-					}
+				for _, use := range paramUses[u] {
+					id, tp := use.id, use.tp
 					skip := false
 					for _, n := range covered {
 						if id.Pos() >= n.Pos() && id.End() <= n.End() {
@@ -599,14 +710,7 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 					if skip {
 						continue
 					}
-					tn, ok := obj.(*types.TypeName)
-					if !ok {
-						continue
-					}
-					tp, ok := tn.Type().(*types.TypeParam)
-					if !ok {
-						continue
-					}
+
 					t, ok := env[tp]
 					if !ok {
 						valid = false

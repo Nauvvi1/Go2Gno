@@ -106,7 +106,7 @@ func TestV04FormatLiteral(t *testing.T) {
 	runTrusted(t, map[string]string{"main.go": get(r, "main.gno")}, `package p
  import("testing";"fmt";"math")
  func TestResult(t *testing.T){if Format("a",math.MinInt64,math.MaxUint64,true)!=fmt.Sprintf("%s %d %d %v %%","a",int64(math.MinInt64),uint64(math.MaxUint64),true)||Error("x").Error()!="bad: x"||Constant()!="100%"{t.Fatal("bad format")}}`)
-	r = one(t, `package p;import "fmt";func F(x float64)string{return fmt.Sprintf("%.2f",x)}`)
+	r = one(t, `package p;import "fmt";func F(x float64)string{return fmt.Sprintf("%.*f",2,x)}`)
 	if r.Errors == 0 {
 		t.Fatal("unsupported fmt hidden", r.Diagnostics)
 	}

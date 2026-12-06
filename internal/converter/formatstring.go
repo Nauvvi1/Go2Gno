@@ -12,12 +12,22 @@ import (
 // Statically typed literal formatting; no dynamic width, Stringer, reflection,
 // wrapping or nonliteral format strings.
 func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.PkgName) (success bool) {
+	oldImports := map[string]string{}
+	for k, v := range s.generatedImports {
+		oldImports[k] = v
+	}
 	oldHelpers := map[string]bool{}
 	for k := range s.helpers {
 		oldHelpers[k] = true
 	}
 	defer func() {
 		if !success {
+			for k, v := range s.generatedImports {
+				if oldImports[k] == "" {
+					delete(s.used, v)
+				}
+			}
+			s.generatedImports = oldImports
 			for k := range s.helpers {
 				if !oldHelpers[k] {
 					delete(s.helpers, k)
@@ -85,6 +95,21 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 		if i >= len(format) {
 			return false
 		}
+		precision := -1
+		if format[i] == '.' {
+			i++
+			precision = 0
+			for i < len(format) && format[i] >= '0' && format[i] <= '9' {
+				precision = precision*10 + int(format[i]-'0')
+				if precision > 256 {
+					return false
+				}
+				i++
+			}
+			if i == len(format) {
+				return false
+			}
+		}
 		verb = format[i]
 		if index+1 >= len(c.Args) {
 			return false
@@ -93,23 +118,91 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 		if t == nil {
 			return false
 		}
-		b, ok := types.Unalias(t).(*types.Basic)
+		b, ok := types.Unalias(t).Underlying().(*types.Basic)
 		if !ok {
 			return false
 		}
 		typ := b.Name()
+		named := false
+		if n, ok := types.Unalias(t).(*types.Named); ok {
+			// Formatting methods override primitive formatting; never strip them.
+			for _, mt := range []types.Type{n, types.NewPointer(n)} {
+				ms := types.NewMethodSet(mt)
+				for j := 0; j < ms.Len(); j++ {
+					switch ms.At(j).Obj().Name() {
+					case "String", "Error", "Format", "GoString":
+						return false
+					}
+				}
+			}
+			var ok bool
+			typ, ok = s.typeText(t)
+			if !ok {
+				return false
+			}
+			named = true
+		}
 		if b.Info()&types.IsUntyped != 0 {
 			b = types.Default(b).(*types.Basic)
 			typ = b.Name()
 		}
 		arg := fmt.Sprintf("a%d", index)
 		params = append(params, arg+" "+typ)
+		if named {
+			arg = b.Name() + "(" + arg + ")"
+		}
 		index++
 		flush()
 		startPart := len(parts)
+		floating := b.Info()&types.IsFloat != 0
+		if precision >= 0 && !floating && !(b.Info()&types.IsString != 0 && (verb == 's' || verb == 'q' || verb == 'v')) {
+			return false
+		}
 		switch {
-		case (verb == 's' || verb == 'v') && b.Info()&types.IsString != 0:
-			parts = append(parts, arg)
+		case (verb == 's' || verb == 'v' || verb == 'q') && b.Info()&types.IsString != 0:
+			expr := arg
+			if precision >= 0 {
+				h := s.helper("fmt-truncate", "FormatTruncate", `func $NAME(s string,n int)string{for i:=range s{if n==0{return s[:i]};n--};return s}`)
+				expr = h + "(" + expr + "," + strconv.Itoa(precision) + ")"
+			}
+			if verb == 'q' {
+				alias, ok := s.formatStrconv()
+				if !ok {
+					return false
+				}
+				expr = alias + ".Quote(" + expr + ")"
+			}
+			parts = append(parts, expr)
+		case strings.ContainsRune("fFeEgGv", rune(verb)) && floating:
+			if verb == 'v' && precision >= 0 {
+				return false
+			}
+			alias, ok := s.formatStrconv()
+			if !ok {
+				return false
+			}
+			bits := 64
+			if b.Kind() == types.Float32 {
+				bits = 32
+			}
+			prec := precision
+			fmtVerb := verb
+			if verb == 'v' {
+				fmtVerb = 'g'
+			}
+			if verb == 'F' {
+				fmtVerb = 'f'
+			}
+			if prec < 0 && strings.ContainsRune("fFeE", rune(verb)) {
+				prec = 6
+			}
+			if prec == 0 && (verb == 'g' || verb == 'G') {
+				prec = 1
+			}
+			parts = append(parts, alias+".FormatFloat(float64("+arg+"),"+strconv.QuoteRune(rune(fmtVerb))+","+strconv.Itoa(prec)+","+strconv.Itoa(bits)+")")
+		case verb == 'c' && b.Info()&types.IsInteger != 0 && b.Kind() != types.Uintptr:
+			h := s.helper("fmt-char", "FormatChar", `func $NAME(v uint64)string{if v>0x10ffff{return "\ufffd"};return string(rune(v))}`)
+			parts = append(parts, h+"(uint64("+arg+"))")
 		case strings.ContainsRune("dvxXob", rune(verb)) && b.Info()&types.IsInteger != 0 && b.Kind() != types.Uintptr:
 			if verb != 'd' && verb != 'v' {
 				base := 16
@@ -149,8 +242,8 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 		if width > 0 {
 			// Go pads by rune count, not byte length. Numeric zero padding
 			// belongs after a negative sign; minus overrides zero.
-			pad := s.helper("fmt-pad", "FormatPad", `func $NAME(s string,width int,left,zero,numeric bool)string{n:=len([]rune(s));if n>=width{return s};c:=" ";if zero&&!left{c="0"};p:="";for i:=n;i<width;i++{p+=c};if left{return s+p};if zero&&numeric&&len(s)>0&&s[0]=='-'{return "-"+p+s[1:]};return p+s}`)
-			numeric := b.Info()&types.IsInteger != 0
+			pad := s.helper("fmt-pad", "FormatPad", `func $NAME(s string,width int,left,zero,numeric bool)string{n:=len([]rune(s));if n>=width{return s};c:=" ";if zero&&!left&&s!="NaN"&&s!="+Inf"&&s!="-Inf"{c="0"};p:="";for i:=n;i<width;i++{p+=c};if left{return s+p};if c=="0"&&numeric&&len(s)>0&&(s[0]=='-'||s[0]=='+'){return s[:1]+p+s[1:]};return p+s}`)
+			numeric := (b.Info()&types.IsInteger != 0 && verb != 'c') || floating
 			parts[startPart] = pad + "(" + parts[startPart] + "," + strconv.Itoa(width) + "," + strconv.FormatBool(left) + "," + strconv.FormatBool(zero) + "," + strconv.FormatBool(numeric) + ")"
 		}
 	}
@@ -185,4 +278,31 @@ func (e *$NAME) Error() string {return e.message}`)
 	s.removed[p]++
 	s.diag(c, "change", "FMT_LITERAL", "Replaced literal fmt formatting with typed deterministic helper; complex formatting remains unsupported.")
 	return true
+}
+
+// Import strconv only when a successfully generated helper needs it.
+func (s *state) formatStrconv() (string, bool) { return s.helperImport("strconv", "Strconv") }
+func (s *state) helperImport(ip, base string) (string, bool) {
+	for _, obj := range s.info.Implicits {
+		if p, ok := obj.(*types.PkgName); ok && p.Imported().Path() == ip && p.Pos() >= s.file.Pos(0) && p.Pos() <= s.file.Pos(s.file.Size()) {
+			return p.Name(), true
+		}
+	}
+	for id, obj := range s.info.Defs {
+		if p, ok := obj.(*types.PkgName); ok && p.Imported().Path() == ip && id.Pos() >= s.file.Pos(0) && id.Pos() <= s.file.Pos(s.file.Size()) {
+			if id.Name == "." || id.Name == "_" {
+				return "", false
+			}
+			return id.Name, true
+		}
+	}
+	if s.generatedImports == nil {
+		s.generatedImports = map[string]string{}
+	}
+	if a := s.generatedImports[ip]; a != "" {
+		return a, true
+	}
+	a := s.name(base)
+	s.generatedImports[ip] = a
+	return a, true
 }

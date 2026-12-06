@@ -54,3 +54,10 @@ func TestV03TruncatedLog(t *testing.T) {
 		t.Fatal("incorrect truncation status")
 	}
 }
+
+func TestV06Gas(t *testing.T) {
+	s := parseGas("$ gno test . -v   [.]\n--- PASS: TestA/sub (0.00s)\n--- PASS: TestA (0.00s)\n--- GAS:  12\n--- GAS:  15\n$ gno test . -v   [deps/x]\n--- PASS: TestB (0.00s)\n--- GAS:  99\n")
+	if len(s) != 2 || s[0].Test != "TestA" || s[0].Gas != 12 || s[1].Package != "deps/x" || s[1].Gas != 99 {
+		t.Fatal(s)
+	}
+}

@@ -3,14 +3,18 @@ package converter
 import (
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/parser"
 	"go/token"
+	"io"
 	"path"
+	"sort"
+	"strconv"
 	"strings"
 )
 
-// Package scope is exact, not recursive. Explicit exclusions are never silently
-// applied to production code. Excluded files and changed test originals survive.
+// Selected packages include their active, bundled transitive imports. Unrelated
+// directories are excluded; their original sources are retained.
 func packageScope(req Request, sources map[string]string) (map[string]bool, error) {
 	if len(req.IncludePackages) > MaxFiles {
 		return nil, fmt.Errorf("too many package selections")
@@ -31,6 +35,59 @@ func packageScope(req Request, sources map[string]string) (map[string]bool, erro
 			return nil, fmt.Errorf("package directory not found: %s", dir)
 		}
 		selected[dir] = true
+	}
+	if len(selected) == 0 {
+		return selected, nil
+	}
+	modules := map[string]string{}
+	dirs := map[string]string{}
+	for n, src := range sources {
+		if path.Base(n) == "go.mod" {
+			modules[path.Dir(n)] = moduleIdentity(src)
+		}
+	}
+	for n := range sources {
+		if strings.HasSuffix(n, ".go") {
+			d := path.Dir(n)
+			dirs[packageImportPath(d, modules)] = d
+		}
+	}
+	bc := build.Context{GOOS: "linux", GOARCH: "amd64", Compiler: "gc", CgoEnabled: false, JoinPath: path.Join, BuildTags: append([]string{"purego"}, req.BuildTags...), ReleaseTags: releaseTags(), OpenFile: func(n string) (io.ReadCloser, error) {
+		v, ok := sources[n]
+		if !ok {
+			return nil, fmt.Errorf("missing file %s", n)
+		}
+		return io.NopCloser(strings.NewReader(v)), nil
+	}}
+	excluded := map[string]bool{}
+	for _, n := range req.ExcludeTests {
+		excluded[n] = true
+	}
+	for changed := true; changed; {
+		changed = false
+		for n, src := range sources {
+			if !strings.HasSuffix(n, ".go") || !selected[path.Dir(n)] || excluded[n] || (req.SkipTests && strings.HasSuffix(n, "_test.go")) {
+				continue
+			}
+			ok, e := bc.MatchFile(path.Dir(n), path.Base(n))
+			if e != nil || !ok {
+				continue
+			}
+			f, e := parser.ParseFile(token.NewFileSet(), n, src, parser.ImportsOnly)
+			if e != nil {
+				continue
+			}
+			for _, imp := range f.Imports {
+				ip, e := strconv.Unquote(imp.Path.Value)
+				if e != nil {
+					continue
+				}
+				if d, ok := dirs[ip]; ok && !selected[d] {
+					selected[d] = true
+					changed = true
+				}
+			}
+		}
 	}
 	return selected, nil
 }
@@ -93,4 +150,22 @@ func excludeTestFunctions(req Request, sources map[string]string, selected map[s
 		sources[file] = pruneExcludedTestImports(src, patched(src, edits))
 	}
 	return originals, nil
+}
+
+// ResolvePackageScope is shared by the dependency loader and the converter.
+func ResolvePackageScope(files []File, scope []string, skipTests bool) ([]string, error) {
+	sources := map[string]string{}
+	for _, f := range files {
+		sources[f.Name] = f.Content
+	}
+	selected, e := packageScope(Request{IncludePackages: scope, SkipTests: skipTests}, sources)
+	if e != nil {
+		return nil, e
+	}
+	out := []string{}
+	for d := range selected {
+		out = append(out, d)
+	}
+	sort.Strings(out)
+	return out, nil
 }

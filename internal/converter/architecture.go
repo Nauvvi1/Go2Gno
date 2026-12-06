@@ -53,16 +53,37 @@ func globalWrites(g *group) []ast.Node {
 					}
 				case *ast.IncDecStmt:
 					hit = global(x.X)
+				case *ast.RangeStmt:
+					if x.Tok == token.ASSIGN {
+						hit = global(x.Key) || global(x.Value)
+					}
 				case *ast.UnaryExpr:
 					hit = x.Op == token.AND && global(x.X)
 				case *ast.CallExpr:
 					if i, ok := x.Fun.(*ast.Ident); ok {
-						if b, ok := g.info.Uses[i].(*types.Builtin); ok && (b.Name() == "delete" || b.Name() == "clear" || b.Name() == "copy") {
+						if b, ok := g.info.Uses[i].(*types.Builtin); ok && (b.Name() == "delete" || b.Name() == "clear" || b.Name() == "copy" || b.Name() == "append") {
 							hit = len(x.Args) > 0 && global(x.Args[0])
 						}
 					}
-					if s, ok := x.Fun.(*ast.SelectorExpr); ok && global(s.X) {
-						hit = true
+					fun := x.Fun
+					switch ix := fun.(type) {
+					case *ast.IndexExpr:
+						fun = ix.X
+					case *ast.IndexListExpr:
+						fun = ix.X
+					}
+					if s, ok := fun.(*ast.SelectorExpr); ok {
+						if global(s.X) {
+							hit = true
+						}
+						if id, ok := s.X.(*ast.Ident); ok && len(x.Args) > 0 && global(x.Args[0]) {
+							if p, ok := g.info.Uses[id].(*types.PkgName); ok {
+								switch p.Imported().Path() + "." + s.Sel.Name {
+								case "slices.Sort", "slices.SortFunc", "slices.SortStableFunc", "slices.Reverse", "slices.Delete", "slices.DeleteFunc", "slices.Compact", "slices.CompactFunc", "slices.Insert", "slices.Replace", "maps.Copy", "maps.DeleteFunc", "sort.Sort", "sort.Stable", "sort.Slice", "sort.SliceStable", "sort.Ints", "sort.Strings", "sort.Float64s":
+									hit = true
+								}
+							}
+						}
 					}
 				}
 				if hit {

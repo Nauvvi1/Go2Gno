@@ -24,13 +24,16 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 		// Exported ABI rewriting across imports is deliberately blocked. Independent
 		// packages can specialize private declarations without touching callers.
 		imported := false
-		for _, other := range groups {
+		var external []*group
+		for _, key := range keys {
+			other := groups[key]
 			if other == g || other.pkg == nil {
 				continue
 			}
 			for _, imp := range other.pkg.Imports() {
 				if imp == g.pkg {
 					imported = true
+					external = append(external, other)
 				}
 			}
 		}
@@ -139,12 +142,12 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 					}
 				}
 			}
-			if len(component) > genericComponentLimit(req) || attempts >= 64 || len(notes) >= 128 {
+			if len(component) > genericComponentLimit(req) || attempts >= 128 || len(notes) >= 256 {
 				continue
 			}
 			safe := true
 			for o := range component {
-				if imported && o.Exported() {
+				if imported && o.Exported() && !req.ClosedWorld {
 					safe = false
 				}
 				if d, ok := decls[o].(*ast.GenDecl); ok && len(d.Specs) != 1 {
@@ -169,7 +172,7 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 				copyGroup.files = append(copyGroup.files, &cf)
 			}
 			attempts++
-			c, a, n := planStructured(req, fs, map[string]*group{k: &copyGroup}, []string{k}, sources, map[*group]map[string]bool{&copyGroup: used[g]})
+			c, a, n := planStructured(req, fs, map[string]*group{k: &copyGroup}, []string{k}, sources, map[*group]map[string]bool{&copyGroup: used[g]}, external)
 			if len(n) == 0 {
 				continue
 			}
@@ -189,15 +192,19 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 			}
 			notes = append(notes, n...)
 		}
+		if len(notes) > 0 && len(groups) > 1 {
+			break
+		}
 	}
 	if len(notes) == 0 {
 		return req, nil
 	}
+	removable := inertGenericImports(groups)
 	files := append([]File(nil), req.Files...)
 	total := 0
 	for i, f := range files {
 		if len(changes[f.Name]) > 0 || appended[f.Name] != "" {
-			files[i].Content = pruneUnusedCmp(patched(f.Content, changes[f.Name]) + appended[f.Name] + "\n")
+			files[i].Content = pruneGenericImports(f.Content, patched(f.Content, changes[f.Name])+appended[f.Name]+"\n", removable, true)
 		}
 		total += len(files[i].Content)
 	}
@@ -220,7 +227,7 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 
 func genericComponentLimit(req Request) int {
 	if req.ClosedWorld {
-		return 48
+		return 96
 	}
 	return 24
 }

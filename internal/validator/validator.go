@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -20,16 +21,19 @@ import (
 const Image = "ghcr.io/gnolang/gno/gno:v1.8.1"
 
 type Runner struct {
-	Mode  string
-	Image string
-	Slots chan struct{}
+	Mode        string
+	Image       string
+	Slots       chan struct{}
+	MaxPackages int
+	Timeout     time.Duration
+	LogLimit    int
 }
 
 func New(mode string) *Runner {
 	if mode == "" {
 		mode = "docker"
 	}
-	return &Runner{Mode: mode, Image: Image, Slots: make(chan struct{}, 1)}
+	return &Runner{Mode: mode, Image: Image, Slots: make(chan struct{}, 1), MaxPackages: 12, Timeout: 75 * time.Second, LogLimit: 131072}
 }
 func (r *Runner) Available() bool {
 	if r.Mode == "off" {
@@ -49,14 +53,19 @@ func (r *Runner) Available() bool {
 type limited struct {
 	b         strings.Builder
 	truncated bool
+	limit     int
 }
 
 func (l *limited) Write(p []byte) (int, error) {
 	n := len(p)
-	if n > 131072-l.b.Len() {
+	limit := l.limit
+	if limit <= 0 {
+		limit = 131072
+	}
+	if n > limit-l.b.Len() {
 		l.truncated = true
 	}
-	if remain := 131072 - l.b.Len(); remain > 0 {
+	if remain := limit - l.b.Len(); remain > 0 {
 		if len(p) > remain {
 			p = p[:remain]
 		}
@@ -134,15 +143,23 @@ func (r *Runner) Validate(ctx context.Context, result converter.Result) converte
 		v.Output = e.Error()
 		return v
 	}
-	if len(dirs) == 0 || len(dirs) > 12 {
+	maxPackages := r.MaxPackages
+	if maxPackages <= 0 {
+		maxPackages = 12
+	}
+	if len(dirs) == 0 || len(dirs) > maxPackages {
 		v.Status = "blocked"
-		v.Output = "Validation supports 1–12 packages per run."
+		v.Output = fmt.Sprintf("Validation supports 1–%d packages per run.", maxPackages)
 		return v
 	}
 	sort.Strings(dirs)
-	ctx, cancel := context.WithTimeout(ctx, 75*time.Second)
+	budget := r.Timeout
+	if budget <= 0 {
+		budget = 75 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
-	log := &limited{}
+	log := &limited{limit: r.LogLimit}
 	v.Status = "passed"
 	for _, d := range dirs {
 		for _, action := range []string{"lint", "test"} {
@@ -189,6 +206,8 @@ func (r *Runner) Validate(ctx context.Context, result converter.Result) converte
 	return v
 }
 
+var gasOutcome = regexp.MustCompile(`^--- GAS:\s+([0-9]+)\s*$`)
+var packageHeader = regexp.MustCompile(`^\$ gno test \. -v\s+\[([^]]+)\]$`)
 var testOutcome = regexp.MustCompile(`(?m)^\s*--- (PASS|FAIL|SKIP):\s`)
 
 func finishLog(v *converter.Validation, l *limited) {
@@ -198,6 +217,7 @@ func finishLog(v *converter.Validation, l *limited) {
 		v.Output += "\n[Tool output truncated; test counters unavailable.]\n"
 		return
 	}
+	v.GasSamples = parseGas(v.Output)
 	for _, m := range testOutcome.FindAllStringSubmatch(v.Output, -1) {
 		switch m[1] {
 		case "PASS":
@@ -208,4 +228,34 @@ func finishLog(v *converter.Validation, l *limited) {
 			v.TestsSkipped++
 		}
 	}
+}
+
+// Gno v1.8.1 reports aggregate gas after top-level tests. Do not assign
+// measurements to subtests or infer per-call costs from the aggregate.
+func parseGas(log string) []converter.GasSample {
+	pkg, test := "", ""
+	var out []converter.GasSample
+	for _, line := range strings.Split(log, "\n") {
+		if m := packageHeader.FindStringSubmatch(line); m != nil {
+			pkg = m[1]
+			test = ""
+			continue
+		}
+		if strings.HasPrefix(line, "--- PASS: ") || strings.HasPrefix(line, "--- FAIL: ") || strings.HasPrefix(line, "--- SKIP: ") {
+			f := strings.Fields(line)
+			test = ""
+			if len(f) >= 3 && !strings.Contains(f[2], "/") {
+				test = f[2]
+			}
+			continue
+		}
+		if m := gasOutcome.FindStringSubmatch(line); m != nil && test != "" && pkg != "" {
+			n, e := strconv.ParseUint(m[1], 10, 64)
+			if e == nil {
+				out = append(out, converter.GasSample{Package: pkg, Test: test, Gas: n})
+			}
+			test = ""
+		}
+	}
+	return out
 }
