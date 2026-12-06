@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// A limited, statically typed formatting subset. Do not emulate fmt's dynamic
-// width, precision, Stringer, wrapping, reflection or nonliteral format strings.
+// Statically typed literal formatting; no dynamic width, Stringer, reflection,
+// wrapping or nonliteral format strings.
 func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.PkgName) (success bool) {
 	oldHelpers := map[string]bool{}
 	for k := range s.helpers {
@@ -65,6 +65,27 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 			literal.WriteByte('%')
 			continue
 		}
+		left, zero := false, false
+		for i < len(format) && (format[i] == '-' || format[i] == '0') {
+			if format[i] == '-' {
+				left = true
+			} else {
+				zero = true
+			}
+			i++
+		}
+		width := 0
+		for i < len(format) && format[i] >= '0' && format[i] <= '9' {
+			width = width*10 + int(format[i]-'0')
+			if width > 256 {
+				return false
+			}
+			i++
+		}
+		if i >= len(format) {
+			return false
+		}
+		verb = format[i]
 		if index+1 >= len(c.Args) {
 			return false
 		}
@@ -85,10 +106,32 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 		params = append(params, arg+" "+typ)
 		index++
 		flush()
+		startPart := len(parts)
 		switch {
 		case (verb == 's' || verb == 'v') && b.Info()&types.IsString != 0:
 			parts = append(parts, arg)
-		case (verb == 'd' || verb == 'v') && b.Info()&types.IsInteger != 0 && b.Kind() != types.Uintptr:
+		case strings.ContainsRune("dvxXob", rune(verb)) && b.Info()&types.IsInteger != 0 && b.Kind() != types.Uintptr:
+			if verb != 'd' && verb != 'v' {
+				base := 16
+				digits := "0123456789abcdef"
+				if verb == 'X' {
+					digits = "0123456789ABCDEF"
+				}
+				if verb == 'o' {
+					base = 8
+				}
+				if verb == 'b' {
+					base = 2
+				}
+				h := s.helper("fmt-base", "FormatBase", `func $NAME(v uint64,base uint64,digits string)string{if v==0{return "0"};var a [64]byte;i:=len(a);for v>0{i--;a[i]=digits[int(v%base)];v/=base};return string(a[i:])}`)
+				if b.Info()&types.IsUnsigned != 0 {
+					parts = append(parts, h+"(uint64("+arg+"),"+strconv.Itoa(base)+","+strconv.Quote(digits)+")")
+				} else {
+					hs := s.helper("fmt-signed-base", "FormatSignedBase", `func $NAME(v int64,base uint64,digits string)string{if v<0{return "-"+`+h+`(uint64(-(v+1))+1,base,digits)};return `+h+`(uint64(v),base,digits)}`)
+					parts = append(parts, hs+"(int64("+arg+"),"+strconv.Itoa(base)+","+strconv.Quote(digits)+")")
+				}
+				break
+			}
 			// Convert via magnitude without overflowing signed minimum values.
 			h := s.helper("fmt-unsigned-decimal", "FormatUnsigned", `func $NAME(v uint64) string { if v==0 {return "0"};var a [20]byte;i:=len(a);for v>0{i--;a[i]=byte(v%10)+'0';v/=10};return string(a[i:]) }`)
 			if b.Info()&types.IsUnsigned != 0 {
@@ -102,6 +145,13 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 			parts = append(parts, h+"("+arg+")")
 		default:
 			return false
+		}
+		if width > 0 {
+			// Go pads by rune count, not byte length. Numeric zero padding
+			// belongs after a negative sign; minus overrides zero.
+			pad := s.helper("fmt-pad", "FormatPad", `func $NAME(s string,width int,left,zero,numeric bool)string{n:=len([]rune(s));if n>=width{return s};c:=" ";if zero&&!left{c="0"};p:="";for i:=n;i<width;i++{p+=c};if left{return s+p};if zero&&numeric&&len(s)>0&&s[0]=='-'{return "-"+p+s[1:]};return p+s}`)
+			numeric := b.Info()&types.IsInteger != 0
+			parts[startPart] = pad + "(" + parts[startPart] + "," + strconv.Itoa(width) + "," + strconv.FormatBool(left) + "," + strconv.FormatBool(zero) + "," + strconv.FormatBool(numeric) + ")"
 		}
 	}
 	if index != len(c.Args)-1 {

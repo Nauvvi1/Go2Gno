@@ -73,3 +73,19 @@ func TestPinnedDependencyRejectReplace(t *testing.T) {
 		t.Fatal("replace accepted")
 	}
 }
+
+func TestV05StreamingDependencyArchive(t *testing.T) {
+	m, v := "example.com/large", "v1.0.0"
+	data, sum := depArchive(t, m, v, map[string]string{"go.mod": "module " + m + "\n", "main.go": "package large\n", "huge-testdata.bin": strings.Repeat("z", (33 << 20)), "unused_test.go": "package large\n"})
+	files, e := checkedModuleZip(data, m, v, sum)
+	if e != nil || len(files) != 2 {
+		t.Fatal(e, len(files))
+	}
+	used := int64(maxDependencyInflatedTotal - (1 << 20))
+	if _, e = checkedModuleZipBudget(data, m, v, sum, &used); e == nil {
+		t.Fatal("aggregate cap ignored")
+	}
+	if _, e = checkedModuleZip(data, m, v, "h1:bad"); e == nil {
+		t.Fatal("checksum bypass")
+	}
+}

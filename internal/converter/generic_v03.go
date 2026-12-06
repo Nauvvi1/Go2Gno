@@ -115,7 +115,7 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 				}
 			}
 		}
-		if !valid || len(ordered) == 0 || len(ordered) > 24 {
+		if !valid || len(ordered) == 0 || len(ordered) > genericComponentLimit(req) {
 			continue
 		}
 		for _, fn := range methods {
@@ -149,9 +149,7 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 		// Preserve the original exported generic API unless the caller opted into
 		// structured specialization by using a generic type in this closed package.
 		if !hasType {
-			if len(ordered) < 2 && !req.ClosedWorld {
-				continue
-			}
+
 			for _, u := range ordered {
 				if u.name.IsExported() && !req.ClosedWorld {
 					valid = false
@@ -237,33 +235,10 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 				roots = append(roots, rr)
 			}
 		}
-		if !hasType { // only acyclic function dependencies in this expanded profile
-			visiting, done := map[*genericUnit]bool{}, map[*genericUnit]bool{}
-			var visit func(*genericUnit) bool
-			visit = func(u *genericUnit) bool {
-				if visiting[u] {
-					return false
-				}
-				if done[u] {
-					return true
-				}
-				visiting[u] = true
-				for _, r := range refs[u] {
-					if !visit(r.target) {
-						return false
-					}
-				}
-				visiting[u] = false
-				done[u] = true
-				return true
-			}
-			for _, u := range ordered {
-				if !visit(u) {
-					valid = false
-					break
-				}
-			}
-		}
+		// A recursive specialization is finite when its concrete argument vector
+		// repeats. The variant queue deduplicates it before expanding the body;
+		// the existing per-declaration, total variant and byte caps remain.
+
 		if !valid || len(roots) == 0 {
 			continue
 		}
@@ -672,6 +647,7 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 			for _, d := range append([]*genericUnit{u}, u.methods...) {
 				tf := fs.File(d.node.Pos())
 				a, b := tf.Offset(d.node.Pos()), tf.Offset(d.node.End())
+				b = declarationEnd(sources[tf.Name()], b)
 				localChanges[tf.Name()] = append(localChanges[tf.Name()], edit{a, b, "/* Specialized by Go2Gno. */" + strings.Repeat("\n", strings.Count(sources[tf.Name()][a:b], "\n"))})
 			}
 			notes = append(notes, specialization{fs.Position(u.name.Pos()).Filename, fs.Position(u.name.Pos()), len(u.variants), u.name.Name})

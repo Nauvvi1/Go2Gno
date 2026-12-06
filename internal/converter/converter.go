@@ -284,6 +284,32 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 	if err != nil {
 		return r, err
 	}
+	if next, originals := prepareStaticData(req, sources, modules, selected); len(originals) > 0 {
+		out, e := ConvertContext(ctx, next)
+		if e != nil {
+			return out, e
+		}
+		for n, src := range originals {
+			out.Files = append(out.Files, File{"_go2gno/static-original/" + n, src})
+			out.note(n, "change", "STATIC_DATA", "Recognized audited unidecode decoder; precomputed immutable lookup without executing input code. Original source preserved.")
+		}
+		sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Name < out.Files[j].Name })
+		sort.SliceStable(out.Diagnostics, func(i, j int) bool {
+			a, b := out.Diagnostics[i], out.Diagnostics[j]
+			if a.File != b.File {
+				return a.File < b.File
+			}
+			if a.Line != b.Line {
+				return a.Line < b.Line
+			}
+			return a.Column < b.Column
+		})
+		out.Groups = nil
+		out.SourceErrors = 0
+		out.TestErrors = 0
+		out.summarize()
+		return out, nil
+	}
 	originalTests, err := excludeTestFunctions(req, sources, selected)
 	if err != nil {
 		return r, err
@@ -782,6 +808,8 @@ func (s *state) call(c *ast.CallExpr) bool {
 			s.formatString(c, fn, p)
 		} else if p.Imported().Path() == "encoding/json" && fn.Sel.Name == "Unmarshal" {
 			s.jsonString(c, fn, p)
+		} else if p.Imported().Path() == "cmp" {
+			s.compareCall(c, fn, p)
 		} else if p.Imported().Path() == "slices" || p.Imported().Path() == "maps" {
 			s.library(c, fn, p)
 		} else if p.Imported().Path() == "time" && fn.Sel.Name == "Now" {
@@ -1098,7 +1126,7 @@ func (s *state) run(f *ast.File) {
 				s.diag(v, "error", "UNSUPPORTED_TYPE", "Gno does not support "+v.Name+".")
 			}
 			if _, ok := s.info.Instances[v]; ok { // library calls are diagnosed separately; generic declarations remain visible.
-				if obj := s.info.Uses[v]; obj != nil && obj.Pkg() != nil && obj.Pkg().Path() != "maps" && obj.Pkg().Path() != "slices" {
+				if obj := s.info.Uses[v]; obj != nil && obj.Pkg() != nil && obj.Pkg().Path() != "maps" && obj.Pkg().Path() != "slices" && obj.Pkg().Path() != "cmp" {
 					s.diag(v, "error", "GENERIC_INSTANCE", "Generic instantiation needs manual specialization.")
 				}
 			}
@@ -1122,7 +1150,9 @@ func (s *state) run(f *ast.File) {
 					}
 					s.loopCapture(v.Body, []ast.Expr{v.Key, v.Value})
 				case *types.Signature:
-					s.diag(v, "error", "RANGE_FUNC", "Go iterator range is unsupported.")
+					if !s.rangeIterator(v, u) {
+						s.diag(v, "error", "RANGE_FUNC", "Iterator range has unsupported types or nonlocal control flow; migrate manually.")
+					}
 				case *types.Map:
 					s.diag(v, "warning", "MAP_ORDER", "Review map iteration order when behavior depends on it.")
 					s.loopCapture(v.Body, []ast.Expr{v.Key, v.Value})
@@ -1146,7 +1176,7 @@ func (s *state) run(f *ast.File) {
 		if imp.Name != nil && imp.Name.Name == "." {
 			s.diag(imp, "error", "DOT_IMPORT", "Gno does not support dot imports; qualify imported identifiers.")
 		}
-		if ip == "maps" || ip == "slices" || ip == "sync" {
+		if ip == "maps" || ip == "slices" || ip == "sync" || ip == "cmp" {
 			continue
 		}
 		if dest, exists := s.localImports[ip]; exists {
@@ -1185,7 +1215,7 @@ func (s *state) output(f *ast.File) string {
 			}
 			continue
 		}
-		if ip != "slices" && ip != "maps" && ip != "sync" {
+		if ip != "slices" && ip != "maps" && ip != "sync" && ip != "cmp" {
 			continue
 		}
 		var pn *types.PkgName

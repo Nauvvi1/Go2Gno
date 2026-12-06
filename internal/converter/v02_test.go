@@ -83,7 +83,7 @@ func C()int64{return larger(int64(4),int64(9))}`}}})
 	runTrusted(t, map[string]string{"a.go": get(r, "a.gno"), "b.go": get(r, "b.gno")}, `package p
 import "testing"
 func TestBehavior(t *testing.T){if A()!=4||B()!="s"||C()!=9{t.Fatal(A(),B(),C())}}`)
-	for _, src := range []string{`package p;func Identity[T any](x T)T{return x};func A()int{return Identity(4)}`, `package p;func ident[T any](x T)T{return x};var f=ident[int]`, `package p;func rec[T any](x T)T{return rec(x)};func F()int{return rec(1)}`} {
+	for _, src := range []string{`package p;func Identity[T any](x T)T{return x};func A()int{return Identity(4)}`, `package p;func ident[T any](x T)T{return x};var f=ident[int]`} {
 		r := one(t, src)
 		if r.Errors == 0 || hasRule(r, "GENERIC_SPECIALIZE", "change") {
 			t.Fatal(r.Diagnostics)

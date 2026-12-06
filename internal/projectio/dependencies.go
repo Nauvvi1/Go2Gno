@@ -24,6 +24,8 @@ import (
 
 const maxDependencyModules = 8
 const maxDependencyArchive = 32 << 20
+const maxDependencyInflated = 128 << 20
+const maxDependencyInflatedTotal = 256 << 20
 
 var modulePart = regexp.MustCompile(`^[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)+$`)
 var moduleVersion = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?(?:\+incompatible)?$`)
@@ -144,6 +146,9 @@ func validDepModule(m string) bool {
 // Hash the complete ZIP using the Go h1 directory-hash convention. Do not
 // trust ZIP names or advertised uncompressed lengths without reading them.
 func checkedModuleZip(data []byte, m, v, sum string) (map[string]string, error) {
+	return checkedModuleZipBudget(data, m, v, sum, new(int64))
+}
+func checkedModuleZipBudget(data []byte, m, v, sum string, aggregate *int64) (map[string]string, error) {
 	if len(data) > maxDependencyArchive {
 		return nil, fmt.Errorf("dependency ZIP too large")
 	}
@@ -158,6 +163,7 @@ func checkedModuleZip(data []byte, m, v, sum string) (map[string]string, error) 
 	names := map[string]string{}
 	contents := map[string]string{}
 	total := int64(0)
+	retained := int64(0)
 	for _, f := range z.File {
 		if !strings.HasPrefix(f.Name, prefix) || strings.ContainsAny(f.Name, "\r\n\\\x00") {
 			return nil, fmt.Errorf("invalid module ZIP entry")
@@ -173,25 +179,41 @@ func checkedModuleZip(data []byte, m, v, sum string) (map[string]string, error) 
 		if _, ok := names[f.Name]; ok {
 			return nil, fmt.Errorf("duplicate module ZIP entry")
 		}
-		if f.UncompressedSize64 > uint64(maxDependencyArchive-total) {
+		limit := min(int64(maxDependencyInflated)-total, int64(maxDependencyInflatedTotal)-*aggregate)
+		if limit < 0 || f.UncompressedSize64 > uint64(limit) {
 			return nil, fmt.Errorf("dependency decompressed size limit")
 		}
 		rd, e := f.Open()
 		if e != nil {
 			return nil, e
 		}
-		b, e := io.ReadAll(io.LimitReader(rd, maxDependencyArchive-total+1))
+		h := sha256.New()
+		keep := !f.FileInfo().IsDir() && converter.AllowedName(rel) && !strings.HasSuffix(rel, "_test.go")
+		var buf bytes.Buffer
+		var w io.Writer = h
+		if keep {
+			remaining := int64(maxDependencyArchive) - retained
+			if f.UncompressedSize64 > uint64(remaining) {
+				rd.Close()
+				return nil, fmt.Errorf("dependency source cache limit")
+			}
+			limit = min(limit, remaining)
+			w = io.MultiWriter(h, &buf)
+		}
+		n, e := io.Copy(w, io.LimitReader(rd, limit+1))
 		rd.Close()
 		if e != nil {
 			return nil, e
 		}
-		total += int64(len(b))
-		if total > maxDependencyArchive {
-			return nil, fmt.Errorf("dependency decompressed size limit")
+		if n > limit || uint64(n) != f.UncompressedSize64 {
+			return nil, fmt.Errorf("dependency decompressed size limit or inconsistent entry size")
 		}
-		names[f.Name] = fmt.Sprintf("%x", sha256.Sum256(b))
-		if !f.FileInfo().IsDir() && converter.AllowedName(rel) {
-			contents[rel] = string(b)
+		total += n
+		*aggregate += n
+		names[f.Name] = fmt.Sprintf("%x", h.Sum(nil))
+		if keep {
+			contents[rel] = buf.String()
+			retained += n
 		}
 	}
 	keys := make([]string, 0, len(names))
@@ -302,6 +324,7 @@ func bundleDependencies(ctx context.Context, files []converter.File, scope []str
 		scopeSeen[d] = true
 	}
 	compressed := 0
+	var inflated int64
 	retained := 0
 	for idx := 0; idx < len(imports); idx++ {
 		if e = ctx.Err(); e != nil {
@@ -351,7 +374,7 @@ func bundleDependencies(ctx context.Context, files []converter.File, scope []str
 			if compressed > maxDependencyArchive {
 				return b, fmt.Errorf("aggregate dependency download limit")
 			}
-			contents, e := checkedModuleZip(data, m, v, sum)
+			contents, e := checkedModuleZipBudget(data, m, v, sum, &inflated)
 			if e != nil {
 				return b, e
 			}

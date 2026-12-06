@@ -85,7 +85,7 @@ import "testing"
 func TestBehavior(t *testing.T){a,b:=Value();if a!="gno"||b!=7{t.Fatal(a,b)}}`)
 }
 func TestV03GenericConservative(t *testing.T) {
-	for _, src := range []string{`package p;type Box[T any]struct{V T};func F()Box[int]{return Box[int]{1}};func Unused[T any](t T)T{return t}`, `package p;func a[T any](x T)T{return b(x)};func b[T any](x T)T{return a(x)};func F()int{return a(1)}`} {
+	for _, src := range []string{`package p;type Box[T any]struct{V T};func F()Box[int]{return Box[int]{1}};func Unused[T any](t T)T{return t}`} {
 		r := one(t, src)
 		if r.Errors == 0 {
 			t.Fatal("unsupported profile claimed success", r)

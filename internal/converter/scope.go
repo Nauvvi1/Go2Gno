@@ -90,7 +90,7 @@ func excludeTestFunctions(req Request, sources map[string]string, selected map[s
 			return nil, fmt.Errorf("test function not found: %s:%s", file, name)
 		}
 		originals[file] = src
-		sources[file] = patched(src, edits)
+		sources[file] = pruneExcludedTestImports(src, patched(src, edits))
 	}
 	return originals, nil
 }

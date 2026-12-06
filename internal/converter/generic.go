@@ -213,6 +213,7 @@ func specializeGroups(req Request, fs *token.FileSet, groups map[string]*group, 
 				generated += len(clones)
 				appended[filename] += clones
 				// Keep the original line count, so diagnostics on other source lines remain usable.
+				end = declarationEnd(sources[filename], end)
 				old := sources[filename][start:end]
 				changes[filename] = append(changes[filename], edit{start, end, "/* Specialized by Go2Gno. */" + strings.Repeat("\n", strings.Count(old, "\n"))})
 				sort.Slice(calls, func(i, j int) bool { return calls[i].id.Pos() < calls[j].id.Pos() })
@@ -241,4 +242,16 @@ func specializeGroups(req Request, fs *token.FileSet, groups map[string]*group, 
 	req.Files = files
 	req.specialized = true
 	return req, notes
+}
+
+// Removing a declaration must also consume its optional explicit semicolon.
+func declarationEnd(src string, end int) int {
+	i := end
+	for i < len(src) && (src[i] == ' ' || src[i] == '\t') {
+		i++
+	}
+	if i < len(src) && src[i] == ';' {
+		return i + 1
+	}
+	return end
 }

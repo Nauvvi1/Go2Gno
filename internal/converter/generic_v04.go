@@ -139,7 +139,7 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 					}
 				}
 			}
-			if len(component) > 24 || attempts >= 64 || len(notes) >= 128 {
+			if len(component) > genericComponentLimit(req) || attempts >= 64 || len(notes) >= 128 {
 				continue
 			}
 			safe := true
@@ -217,3 +217,10 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 
 // Preserve private single-function specializations alongside structured groups.
 // A second pass on fresh types is run by ConvertContext, not by reusing stale ASTs.
+
+func genericComponentLimit(req Request) int {
+	if req.ClosedWorld {
+		return 48
+	}
+	return 24
+}

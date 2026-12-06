@@ -100,10 +100,22 @@ func planArchitecture(req Request, r *Result, fs *token.FileSet, groups map[stri
 	for _, w := range writes {
 		stateful = stateful || len(w) > 0
 	}
+	mixed := false
 	if arch == "auto" {
 		arch = "pure"
 		if stateful && len(names) == 1 {
 			arch = "realm"
+		} else if len(writes["."]) > 0 && len(names) > 1 {
+			// Only a stateful root with immutable bundled dependencies is eligible.
+			mixed = true
+			for d := range names {
+				if d != "." && (!strings.HasPrefix(d, "deps/") || len(writes[d]) > 0) {
+					mixed = false
+				}
+			}
+			if mixed {
+				arch = "realm"
+			}
 		}
 	}
 	if arch == "realm" {
@@ -125,6 +137,9 @@ func planArchitecture(req Request, r *Result, fs *token.FileSet, groups map[stri
 	for _, d := range dirs {
 		mod := r.Module
 		if d != "." {
+			if mixed {
+				mod = strings.Replace(mod, "gno.land/r/", "gno.land/p/", 1)
+			}
 			mod += "/" + d
 			if path.Base(mod) != names[d] {
 				mod += "/" + names[d]
@@ -144,7 +159,9 @@ func planArchitecture(req Request, r *Result, fs *token.FileSet, groups map[stri
 			r.add(fs.Position(n.Pos()), sev, "GLOBAL_STATE", msg)
 		}
 	}
-	if arch == "realm" && len(names) > 1 {
+	if mixed {
+		r.note("go.mod", "warning", "MIXED_ARCHITECTURE", "Stateful root selected as realm with immutable bundled dependencies as pure packages; verify cross-package calls and state ownership.")
+	} else if arch == "realm" && len(names) > 1 {
 		r.note("go.mod", "warning", "REALM_IMPORT_REVIEW", "Multi-package realm migration requires manual review of cross-realm calls and shared state.")
 	}
 	return targets
