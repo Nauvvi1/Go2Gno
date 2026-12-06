@@ -490,6 +490,26 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		}
 		p.check(byKey[k])
 	}
+	if next, originals := prepareLocalTypes(req, fs, byKey, sources); len(originals) > 0 && len(originalTests) == 0 {
+		out, e := ConvertContext(ctx, next)
+		if e != nil {
+			return out, e
+		}
+		if !addsGoTypeErrors(r.Diagnostics, out.Diagnostics) {
+			for n, src := range originals {
+				out.Files = append(out.Files, File{"_go2gno/local-types-original/" + n, src})
+				out.note(n, "change", "LOCAL_TYPE_HOIST", "Promoted function-local concrete types for closed-world specialization; original source preserved.")
+				out.note(n, "warning", "LOCAL_TYPE_NAME", "Type display names change; review reflection and serialization behavior.")
+			}
+			sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Name < out.Files[j].Name })
+			out.Groups = nil
+			out.SourceErrors = 0
+			out.TestErrors = 0
+			out.summarize()
+			return out, nil
+		}
+		r.note("", "warning", "LOCAL_TYPE_ROLLBACK", "Local type promotion introduced type errors; original declarations retained.")
+	}
 	if next, originals := prepareBigInt(req, fs, byKey, sources); len(originals) > 0 && len(originalTests) == 0 {
 		out, e := ConvertContext(ctx, next)
 		if e != nil {
@@ -498,7 +518,7 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		if !addsGoTypeErrors(r.Diagnostics, out.Diagnostics) {
 			for n, src := range originals {
 				out.Files = append(out.Files, File{"_go2gno/big-original/" + n, src})
-				out.note(n, "change", "BIGINT_RUNTIME", "Replaced supported math/big.Int API with bundled arbitrary-precision integer runtime; original source preserved.")
+				out.note(n, "change", "BIGINT_RUNTIME", "Replaced supported math/big API with bundled arbitrary-precision integer/rational runtime; original source preserved.")
 				out.note(n, "warning", "BIGINT_ABI", "Closed-world compatibility subset: type identity, implicit formatting/serialization interfaces, gas costs and cryptographic timing are not equivalent to full math/big. Validate explicitly.")
 			}
 			sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Name < out.Files[j].Name })
@@ -508,7 +528,7 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 			out.summarize()
 			return out, nil
 		}
-		r.note("go.mod", "warning", "BIGINT_ROLLBACK", "Integer compatibility adaptation introduced new Go type errors; original math/big import retained.")
+		r.note("go.mod", "warning", "BIGINT_ROLLBACK", "Numeric compatibility adaptation introduced new Go type errors; original math/big import retained.")
 	}
 	// Collect names across each package so generated helpers cannot collide.
 	used := map[*group]map[string]bool{}
@@ -526,7 +546,11 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 			})
 		}
 	}
-	if req.specializationPass < 4 {
+	limit := 4
+	if req.ClosedWorld {
+		limit = 12
+	}
+	if req.specializationPass < limit {
 		genericReq := req
 		if len(originalTests) > 0 {
 			genericReq.Files = append([]File(nil), req.Files...)
@@ -551,7 +575,7 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 			rejected := addsGoTypeErrors(r.Diagnostics, out.Diagnostics)
 			if rejected {
 				fallback := req
-				fallback.specializationPass = 4
+				fallback.specializationPass = limit
 				safe, e := ConvertContext(ctx, fallback)
 				if e != nil {
 					return safe, e
@@ -727,6 +751,10 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 	if len(dirs) > 1 {
 		r.Files = append(r.Files, File{"gnowork.toml", ""})
 	}
+	postcheck(ctx, &r, targets)
+	if err := ctx.Err(); err != nil {
+		return r, err
+	}
 	sort.Slice(r.Files, func(i, j int) bool { return r.Files[i].Name < r.Files[j].Name })
 	sort.SliceStable(r.Diagnostics, func(i, j int) bool {
 		a, b := r.Diagnostics[i], r.Diagnostics[j]
@@ -804,15 +832,103 @@ func (s *state) typeText(t types.Type) (string, bool) {
 		if o == types.Universe.Lookup("error") {
 			return "error", true
 		}
-		if o.Pkg() != s.pkg || s.pkg == nil || o.Parent() != s.pkg.Scope() || v.TypeArgs().Len() != 0 {
+		if o.Pkg() == nil || s.pkg == nil || o.Parent() != o.Pkg().Scope() || v.TypeArgs().Len() != 0 {
 			return "", false
 		}
-		return o.Name(), true
-	case *types.Interface:
-		if v.Empty() {
-			return "interface{}", true
+		if o.Pkg() == s.pkg {
+			return o.Name(), true
+		}
+		// Use only existing imports in this file. Adding imports while merely
+		// probing a candidate helper could leave unused imports on rejection.
+		if s.file == nil || s.info == nil || !o.Exported() {
+			return "", false
+		}
+		ip := o.Pkg().Path()
+		if _, ok := s.localImports[ip]; !ok && !supported[ip] {
+			return "", false
+		}
+		for _, obj := range s.info.Implicits {
+			if pn, ok := obj.(*types.PkgName); ok && pn.Imported() == o.Pkg() && pn.Pos() >= s.file.Pos(0) && pn.Pos() <= s.file.Pos(s.file.Size()) {
+				return pn.Name() + "." + o.Name(), true
+			}
+		}
+		for id, obj := range s.info.Defs {
+			if pn, ok := obj.(*types.PkgName); ok && pn.Imported() == o.Pkg() && id.Pos() >= s.file.Pos(0) && id.Pos() <= s.file.Pos(s.file.Size()) && id.Name != "." && id.Name != "_" {
+				return id.Name + "." + o.Name(), true
+			}
 		}
 		return "", false
+	case *types.Interface:
+		if !v.IsMethodSet() {
+			return "", false
+		}
+		var methods []string
+		for i := 0; i < v.NumMethods(); i++ {
+			m := v.Method(i)
+			if !m.Exported() && m.Pkg() != s.pkg {
+				return "", false
+			}
+			signature, ok := s.typeText(m.Type())
+			if !ok {
+				return "", false
+			}
+			methods = append(methods, m.Name()+strings.TrimPrefix(signature, "func"))
+		}
+		return "interface{" + strings.Join(methods, ";") + "}", true
+	case *types.Struct:
+		var fields []string
+		for i := 0; i < v.NumFields(); i++ {
+			f := v.Field(i)
+			if !f.Exported() && f.Pkg() != s.pkg {
+				return "", false
+			}
+			typ, ok := s.typeText(f.Type())
+			if !ok {
+				return "", false
+			}
+			if !f.Embedded() {
+				typ = f.Name() + " " + typ
+			}
+			if v.Tag(i) != "" {
+				typ += " " + strconv.Quote(v.Tag(i))
+			}
+			fields = append(fields, typ)
+		}
+		return "struct{" + strings.Join(fields, ";") + "}", true
+	case *types.Signature:
+		if v.TypeParams().Len() != 0 {
+			return "", false
+		}
+		tuple := func(a *types.Tuple, variadic bool) (string, bool) {
+			var out []string
+			for i := 0; i < a.Len(); i++ {
+				t := a.At(i).Type()
+				prefix := ""
+				if variadic && i == a.Len()-1 {
+					sl, ok := t.(*types.Slice)
+					if !ok {
+						return "", false
+					}
+					t = sl.Elem()
+					prefix = "..."
+				}
+				txt, ok := s.typeText(t)
+				if !ok {
+					return "", false
+				}
+				out = append(out, prefix+txt)
+			}
+			return strings.Join(out, ","), true
+		}
+		p, ok := tuple(v.Params(), v.Variadic())
+		r, ok2 := tuple(v.Results(), false)
+		if !ok || !ok2 {
+			return "", false
+		}
+		if r != "" {
+			r = " (" + r + ")"
+		}
+		return "func(" + p + ")" + r, true
 	case *types.Slice:
 		x, ok := s.typeText(v.Elem())
 		return "[]" + x, ok

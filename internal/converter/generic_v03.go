@@ -1,6 +1,7 @@
 package converter
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"go/ast"
 	"go/token"
@@ -357,7 +358,7 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 		// repeats. The variant queue deduplicates it before expanding the body;
 		// the existing per-declaration, total variant and byte caps remain.
 
-		if !valid || len(roots) == 0 {
+		if !valid || (len(roots) == 0 && !req.PruneUnusedGenerics) {
 			continue
 		}
 		bypos := func(a []ref) { sort.Slice(a, func(i, j int) bool { return a[i].id.Pos() < a[j].id.Pos() }) }
@@ -381,12 +382,71 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 		// Concrete type arguments: basic types, package-local named non-generic types,
 		// slices, maps, arrays, pointers, and instantiated named types in this component.
 		st := state{pkg: g.pkg}
+		// A specialization may use an exported concrete standard-library type
+		// that is not imported in the declaration's original file (e.g. time.Duration).
+		// Render aliases in the destination file, not in the caller's file.
+		originalNames := map[string]bool{}
+		for id := range g.info.Defs {
+			originalNames[id.Name] = true
+		}
+		for id := range g.info.Uses {
+			originalNames[id.Name] = true
+		}
+		fileAST := map[string]*ast.File{}
+		for _, f := range g.files {
+			fileAST[fs.File(f.Pos()).Name()] = f
+		}
+		fileImports := map[string]map[string]string{}
+		for file, f := range fileAST {
+			m := map[string]string{}
+			for _, imp := range f.Imports {
+				ip, _ := strconv.Unquote(imp.Path.Value)
+				if imp.Name != nil {
+					m[ip] = imp.Name.Name
+				} else if pn, ok := g.info.Implicits[imp].(*types.PkgName); ok {
+					m[ip] = pn.Name()
+				}
+			}
+			fileImports[file] = m
+		}
+		neededImports := map[string]map[string]string{}
+		renderFile := ""
+		foreignName := func(n *types.Named) (string, bool) {
+			o := n.Obj()
+			if o.Pkg() == nil || o.Pkg() == g.pkg || !o.Exported() || o.Parent() != o.Pkg().Scope() || !supported[o.Pkg().Path()] || o.Pkg().Path() == "fmt" || o.Pkg().Path() == "testing" {
+				return "", false
+			}
+			ip := o.Pkg().Path()
+			if renderFile == "" {
+				return o.Pkg().Name() + "." + o.Name(), true
+			}
+			alias := fileImports[renderFile][ip]
+			if alias == "." || alias == "_" {
+				return "", false
+			}
+			if alias == "" {
+				sum := sha256.Sum256([]byte(ip))
+				base := fmt.Sprintf("go2gnoType%x", sum[:6])
+				alias = base
+				for i := 2; originalNames[alias]; i++ {
+					alias = base + strconv.Itoa(i)
+				}
+				if neededImports[renderFile] == nil {
+					neededImports[renderFile] = map[string]string{}
+				}
+				neededImports[renderFile][ip] = alias
+			}
+			return alias + "." + o.Name(), true
+		}
 		var substitute func(types.Type, map[*types.TypeParam]types.Type) (types.Type, bool)
 		substitute = func(t types.Type, env map[*types.TypeParam]types.Type) (types.Type, bool) {
 			switch x := types.Unalias(t).(type) {
 			case *types.Named:
 				if x.TypeArgs().Len() == 0 {
 					if _, ok := st.typeText(x); ok {
+						return x, true
+					}
+					if _, ok := foreignName(x); ok {
 						return x, true
 					}
 					return nil, false
@@ -421,7 +481,7 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 				}
 				return types.NewStruct(fields, tags), true
 			case *types.Interface:
-				if x.NumMethods() == 0 && x.IsMethodSet() {
+				if _, ok := st.typeText(x); ok {
 					return x, true
 				}
 				return nil, false
@@ -505,6 +565,11 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 			}
 			switch x := types.Unalias(t).(type) {
 			case *types.Named:
+				if x.TypeArgs().Len() == 0 && x.Obj().Pkg() != g.pkg {
+					if text, ok := foreignName(x); ok {
+						return text, true
+					}
+				}
 				if x.TypeArgs().Len() > 0 {
 					u := units[x.Origin().Obj()]
 					if u == nil {
@@ -535,8 +600,8 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 				}
 				return "struct{" + strings.Join(fields, ";") + "}", true
 			case *types.Interface:
-				if x.NumMethods() == 0 && x.IsMethodSet() {
-					return "interface{}", true
+				if text, ok := st.typeText(x); ok {
+					return text, true
 				}
 				return "", false
 			case *types.Signature:
@@ -587,6 +652,9 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 			return st.typeText(t)
 		}
 		variant = func(u *genericUnit, input []types.Type, env map[*types.TypeParam]types.Type) *genericVariant {
+			savedFile := renderFile
+			renderFile = ""
+			defer func() { renderFile = savedFile }()
 			if len(input) != len(u.params) {
 				valid = false
 				return nil
@@ -611,7 +679,11 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 				args = append(args, t)
 				texts = append(texts, text)
 			}
-			key := strings.Join(texts, ",")
+			var canonical []string
+			for _, t := range args {
+				canonical = append(canonical, types.TypeString(t, func(p *types.Package) string { return p.Path() }))
+			}
+			key := strings.Join(canonical, "|")
 			if v := u.variants[key]; v != nil {
 				return v
 			}
@@ -651,6 +723,7 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 			all := append([]*genericUnit{q.u}, q.u.methods...)
 			for _, u := range all {
 				tf := fs.File(u.node.Pos())
+				renderFile = tf.Name()
 				start, end := tf.Offset(u.node.Pos()), tf.Offset(u.node.End())
 				if end-start > 32768 {
 					valid = false
@@ -755,6 +828,30 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 				localChanges[tf.Name()] = append(localChanges[tf.Name()], edit{a, b, "/* Specialized by Go2Gno. */" + strings.Repeat("\n", strings.Count(sources[tf.Name()][a:b], "\n"))})
 			}
 			notes = append(notes, specialization{fs.Position(u.name.Pos()).Filename, fs.Position(u.name.Pos()), len(u.variants), u.name.Name})
+		}
+		// Commit new imports only when the component has been accepted.
+		for file, imports := range neededImports {
+			f := fileAST[file]
+			if f == nil {
+				continue
+			}
+			tf := fs.File(f.Pos())
+			pos := tf.Offset(f.Name.End())
+			j := pos
+			for j < len(sources[file]) && (sources[file][j] == ' ' || sources[file][j] == '\t') {
+				j++
+			}
+			if j < len(sources[file]) && sources[file][j] == ';' {
+				pos = j + 1
+			}
+			ips := make([]string, 0, len(imports))
+			for ip := range imports {
+				ips = append(ips, ip)
+			}
+			sort.Strings(ips)
+			for _, ip := range ips {
+				localChanges[file] = append(localChanges[file], edit{pos, pos, "\nimport " + imports[ip] + " " + strconv.Quote(ip) + "\n"})
+			}
 		}
 		for n := range names {
 			used[g][n] = true

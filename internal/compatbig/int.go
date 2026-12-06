@@ -436,3 +436,400 @@ func (z *Int) SetString(s string, base int) (*Int, bool) {
 	}
 	return z.put(a, neg), true
 }
+
+// Bit returns a bit of the infinite two's-complement representation.
+func (x *Int) Bit(i int) uint {
+	if i < 0 {
+		panic("negative bit index")
+	}
+	if x.neg {
+		a := new(Int).Sub(new(Int).Abs(x), NewInt(1))
+		return 1 - a.Bit(i)
+	}
+	if i/32 >= len(x.words) {
+		return 0
+	}
+	return uint((x.words[i/32] >> uint(i%32)) & 1)
+}
+func (z *Int) SetBit(x *Int, i int, b uint) *Int {
+	if i < 0 || b > 1 {
+		panic("invalid bit")
+	}
+	if x.Bit(i) == b {
+		return z.Set(x)
+	}
+	mask := new(Int).Lsh(NewInt(1), uint(i))
+	if b == 1 {
+		return z.Add(x, mask)
+	}
+	return z.Sub(x, mask)
+}
+func (x *Int) TrailingZeroBits() uint {
+	if x.Sign() == 0 {
+		return 0
+	}
+	var n uint
+	for _, w := range x.words {
+		if w == 0 {
+			n += 32
+			continue
+		}
+		for w&1 == 0 {
+			n++
+			w >>= 1
+		}
+		return n
+	}
+	return n
+}
+func (x *Int) FillBytes(buf []byte) []byte {
+	b := x.Bytes()
+	if len(b) > len(buf) {
+		panic("buffer too small")
+	}
+	for i := range buf {
+		buf[i] = 0
+	}
+	copy(buf[len(buf)-len(b):], b)
+	return buf
+}
+func (z *Int) Append(buf []byte, base int) []byte { return append(buf, z.Text(base)...) }
+func (z *Int) GCD(a, b, x, y *Int) *Int {
+	r0, r1 := new(Int).Abs(x), new(Int).Abs(y)
+	if a == nil && b == nil {
+		for r1.Sign() != 0 {
+			r0, r1 = r1, new(Int).Rem(r0, r1)
+		}
+		return z.Set(r0)
+	}
+	s0, s1 := NewInt(1), NewInt(0)
+	t0, t1 := NewInt(0), NewInt(1)
+	if r0.Sign() == 0 && r1.Sign() == 0 {
+		if a != nil {
+			a.SetInt64(0)
+		}
+		if b != nil {
+			b.SetInt64(0)
+		}
+		return z.SetInt64(0)
+	}
+	for r1.Sign() != 0 {
+		q, r := new(Int), new(Int)
+		q.QuoRem(r0, r1, r)
+		r0, r1 = r1, r
+		s0, s1 = s1, new(Int).Sub(s0, new(Int).Mul(q, s1))
+		t0, t1 = t1, new(Int).Sub(t0, new(Int).Mul(q, t1))
+	}
+	if x.Sign() < 0 {
+		s0.Neg(s0)
+	}
+	if y.Sign() < 0 {
+		t0.Neg(t0)
+	}
+	if a != nil {
+		a.Set(s0)
+	}
+	if b != nil {
+		b.Set(t0)
+	}
+	return z.Set(r0)
+}
+func (z *Int) ModInverse(x, n *Int) *Int {
+	m := new(Int).Abs(n)
+	if m.Sign() == 0 {
+		panic("division by zero")
+	}
+	a := new(Int)
+	if new(Int).GCD(a, nil, x, m).Cmp(NewInt(1)) != 0 {
+		return nil
+	}
+	return z.Mod(a, m)
+}
+func (z *Int) Exp(x, y, m *Int) *Int {
+	base, e := new(Int).Set(x), new(Int).Abs(y)
+	mod := new(Int)
+	if m != nil {
+		mod.Abs(m)
+	}
+	if mod.Sign() != 0 {
+		if y.Sign() < 0 {
+			if base.ModInverse(base, mod) == nil {
+				return nil
+			}
+		} else {
+			base.Mod(base, mod)
+		}
+	} else if y.Sign() < 0 {
+		return z.SetInt64(1)
+	}
+	r := NewInt(1)
+	if mod.Sign() != 0 {
+		r.Mod(r, mod)
+	}
+	for i := 0; i < e.BitLen(); i++ {
+		if e.Bit(i) != 0 {
+			r.Mul(r, base)
+			if mod.Sign() != 0 {
+				r.Mod(r, mod)
+			}
+		}
+		if i+1 < e.BitLen() {
+			base.Mul(base, base)
+			if mod.Sign() != 0 {
+				base.Mod(base, mod)
+			}
+		}
+	}
+	// Match the reference Go 1.23 implementation, which retains the
+	// original base sign for negative modular exponents as well.
+	if mod.Sign() != 0 && x.Sign() < 0 && y.Sign() < 0 && e.Bit(0) == 1 && r.Sign() != 0 {
+		r.Sub(mod, r)
+	}
+	return z.Set(r)
+}
+func (z *Int) Sqrt(x *Int) *Int {
+	if x.Sign() < 0 {
+		panic("square root of negative number")
+	}
+	if x.Sign() == 0 {
+		return z.SetInt64(0)
+	}
+	r := new(Int).Lsh(NewInt(1), uint((x.BitLen()+1)/2))
+	for {
+		next := new(Int).Rsh(new(Int).Add(r, new(Int).Quo(x, r)), 1)
+		if next.Cmp(r) >= 0 {
+			return z.Set(r)
+		}
+		r = next
+	}
+}
+
+// Rat is an exact rational number with a normalized positive denominator.
+// A zero-value Rat is 0/1. This is a closed-world compatibility subset.
+type Rat struct{ num, den Int }
+
+func (x *Rat) Num() *Int { return &x.num }
+func (x *Rat) Denom() *Int {
+	if x.den.Sign() == 0 {
+		return NewInt(1)
+	}
+	return &x.den
+}
+func (z *Rat) SetFrac(a, b *Int) *Rat {
+	if b.Sign() == 0 {
+		panic("division by zero")
+	}
+	n, d := new(Int).Set(a), new(Int).Set(b)
+	if d.Sign() < 0 {
+		n.Neg(n)
+		d.Neg(d)
+	}
+	g := new(Int).GCD(nil, nil, n, d)
+	z.num.Quo(n, g)
+	z.den.Quo(d, g)
+	return z
+}
+func NewRat(a, b int64) *Rat             { return new(Rat).SetFrac(NewInt(a), NewInt(b)) }
+func (z *Rat) SetFrac64(a, b int64) *Rat { return z.SetFrac(NewInt(a), NewInt(b)) }
+func (z *Rat) SetInt(x *Int) *Rat        { return z.SetFrac(x, NewInt(1)) }
+func (z *Rat) SetInt64(x int64) *Rat     { return z.SetInt(NewInt(x)) }
+func (z *Rat) SetUint64(x uint64) *Rat   { return z.SetInt(new(Int).SetUint64(x)) }
+func (z *Rat) Set(x *Rat) *Rat           { return z.SetFrac(x.Num(), x.Denom()) }
+func (x *Rat) Sign() int                 { return x.num.Sign() }
+func (x *Rat) IsInt() bool               { return x.Denom().Cmp(NewInt(1)) == 0 }
+func (z *Rat) Abs(x *Rat) *Rat           { return z.SetFrac(new(Int).Abs(x.Num()), x.Denom()) }
+func (z *Rat) Neg(x *Rat) *Rat           { return z.SetFrac(new(Int).Neg(x.Num()), x.Denom()) }
+func (z *Rat) Inv(x *Rat) *Rat           { return z.SetFrac(x.Denom(), x.Num()) }
+func (x *Rat) Cmp(y *Rat) int {
+	return new(Int).Mul(x.Num(), y.Denom()).Cmp(new(Int).Mul(y.Num(), x.Denom()))
+}
+func (z *Rat) Add(x, y *Rat) *Rat {
+	return z.SetFrac(new(Int).Add(new(Int).Mul(x.Num(), y.Denom()), new(Int).Mul(y.Num(), x.Denom())), new(Int).Mul(x.Denom(), y.Denom()))
+}
+func (z *Rat) Sub(x, y *Rat) *Rat {
+	return z.SetFrac(new(Int).Sub(new(Int).Mul(x.Num(), y.Denom()), new(Int).Mul(y.Num(), x.Denom())), new(Int).Mul(x.Denom(), y.Denom()))
+}
+func (z *Rat) Mul(x, y *Rat) *Rat {
+	return z.SetFrac(new(Int).Mul(x.Num(), y.Num()), new(Int).Mul(x.Denom(), y.Denom()))
+}
+func (z *Rat) Quo(x, y *Rat) *Rat {
+	return z.SetFrac(new(Int).Mul(x.Num(), y.Denom()), new(Int).Mul(x.Denom(), y.Num()))
+}
+func (x *Rat) String() string {
+	if x == nil {
+		return "<nil>"
+	}
+	return x.num.String() + "/" + x.Denom().String()
+}
+func (x *Rat) RatString() string {
+	if x.IsInt() {
+		return x.num.String()
+	}
+	return x.String()
+}
+func (x *Rat) FloatString(prec int) string {
+	if prec < 0 {
+		prec = 0
+	}
+	scale := new(Int).Exp(NewInt(10), NewInt(int64(prec)), nil)
+	a := new(Int).Mul(new(Int).Abs(x.Num()), scale)
+	q, r := new(Int), new(Int)
+	q.QuoRem(a, x.Denom(), r)
+	if r.Lsh(r, 1).Cmp(x.Denom()) >= 0 {
+		q.Add(q, NewInt(1))
+	}
+	s := q.String()
+	if prec > 0 {
+		for len(s) <= prec {
+			s = "0" + s
+		}
+		s = s[:len(s)-prec] + "." + s[len(s)-prec:]
+	}
+	if x.Sign() < 0 {
+		return "-" + s
+	}
+	return s
+}
+
+// SetString accepts Go's rational grammar, including radix prefixes and signed
+// exponents. A bounded exponent protects migration runtimes against unreasonable
+// allocations; out-of-profile strings fail explicitly rather than approximate.
+func (z *Rat) SetString(s string) (*Rat, bool) {
+	if len(s) == 0 {
+		return nil, false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] == '/' {
+			a, ok := new(Int).SetString(s[:i], 0)
+			if !ok || i+1 == len(s) || s[i+1] == '+' || s[i+1] == '-' {
+				return nil, false
+			}
+			b, ok := new(Int).SetString(s[i+1:], 0)
+			if !ok || b.Sign() == 0 {
+				return nil, false
+			}
+			return z.SetFrac(a, b), true
+		}
+	}
+	neg := false
+	if s[0] == '-' || s[0] == '+' {
+		neg = s[0] == '-'
+		s = s[1:]
+	}
+	if len(s) == 0 {
+		return nil, false
+	}
+	base := 10
+	prefix := false
+	if len(s) >= 2 && s[0] == '0' {
+		switch s[1] {
+		case 'x', 'X':
+			base = 16
+			prefix = true
+		case 'b', 'B':
+			base = 2
+			prefix = true
+		case 'o', 'O':
+			base = 8
+			prefix = true
+		}
+		if prefix {
+			s = s[2:]
+		}
+	}
+	mant := new(Int)
+	n := 0
+	frac := 0
+	point := false
+	prevDigit := prefix
+	i := 0
+	for ; i < len(s); i++ {
+		c := s[i]
+		d := digit(c, base)
+		if d >= 0 && d < base {
+			mant.Mul(mant, NewInt(int64(base)))
+			mant.Add(mant, NewInt(int64(d)))
+			n++
+			if point {
+				frac++
+			}
+			prevDigit = true
+			continue
+		}
+		if c == '_' {
+			if !prevDigit || i+1 >= len(s) {
+				return nil, false
+			}
+			v := digit(s[i+1], base)
+			if v < 0 || v >= base {
+				return nil, false
+			}
+			prevDigit = false
+			continue
+		}
+		if c == '.' && !point {
+			point = true
+			prevDigit = false
+			continue
+		}
+		break
+	}
+	if n == 0 {
+		return nil, false
+	}
+	exp, expbase := 0, 10
+	if i < len(s) {
+		c := s[i]
+		if c == 'p' || c == 'P' {
+			expbase = 2
+		} else if (c != 'e' && c != 'E') || base == 16 {
+			return nil, false
+		}
+		i++
+		eneg := false
+		if i < len(s) && (s[i] == '-' || s[i] == '+') {
+			eneg = s[i] == '-'
+			i++
+		}
+		count := 0
+		prev := false
+		for ; i < len(s); i++ {
+			c = s[i]
+			if c == '_' {
+				if !prev || i+1 == len(s) || s[i+1] < '0' || s[i+1] > '9' {
+					return nil, false
+				}
+				prev = false
+				continue
+			}
+			if c < '0' || c > '9' {
+				return nil, false
+			}
+			exp = 10*exp + int(c-'0')
+			if exp > 100000 {
+				return nil, false
+			}
+			count++
+			prev = true
+		}
+		if count == 0 {
+			return nil, false
+		}
+		if eneg {
+			exp = -exp
+		}
+	}
+	if mant.Sign() == 0 {
+		return z.SetInt64(0), true
+	}
+	if neg {
+		mant.Neg(mant)
+	}
+	den := new(Int).Exp(NewInt(int64(base)), NewInt(int64(frac)), nil)
+	if exp > 0 {
+		mant.Mul(mant, new(Int).Exp(NewInt(int64(expbase)), NewInt(int64(exp)), nil))
+	} else if exp < 0 {
+		den.Mul(den, new(Int).Exp(NewInt(int64(expbase)), NewInt(int64(-exp)), nil))
+	}
+	return z.SetFrac(mant, den), true
+}

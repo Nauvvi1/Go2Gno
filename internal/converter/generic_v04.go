@@ -184,8 +184,21 @@ func specializeStructured(req Request, fs *token.FileSet, groups map[string]*gro
 				continue
 			}
 			generated += extra
-			for file, e := range c {
-				changes[file] = append(changes[file], e...)
+			for file, es := range c {
+				for _, e := range es {
+					duplicate := false
+					if e.start == e.end {
+						for _, old := range changes[file] {
+							if old == e {
+								duplicate = true
+								break
+							}
+						}
+					}
+					if !duplicate {
+						changes[file] = append(changes[file], e)
+					}
+				}
 			}
 			for file, s := range a {
 				appended[file] += s

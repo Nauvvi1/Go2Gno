@@ -12,11 +12,11 @@ import (
 const bigModule = "go2gno.invalid/compat/big"
 const bigDir = "go2gno_compat/big"
 
-var bigAPI = map[string]bool{"Int": true, "NewInt": true, "Set": true, "SetInt64": true, "SetUint64": true, "Sign": true, "Cmp": true, "CmpAbs": true, "Abs": true, "Neg": true, "Add": true, "Sub": true, "Mul": true, "Quo": true, "Rem": true, "QuoRem": true, "Div": true, "Mod": true, "DivMod": true, "String": true, "Text": true, "SetString": true, "Int64": true, "Uint64": true, "IsInt64": true, "IsUint64": true, "Bytes": true, "SetBytes": true, "BitLen": true, "Lsh": true, "Rsh": true}
+var bigAPI = map[string]bool{"Int": true, "NewInt": true, "Set": true, "SetInt64": true, "SetUint64": true, "Sign": true, "Cmp": true, "CmpAbs": true, "Abs": true, "Neg": true, "Add": true, "Sub": true, "Mul": true, "Quo": true, "Rem": true, "QuoRem": true, "Div": true, "Mod": true, "DivMod": true, "String": true, "Text": true, "SetString": true, "Int64": true, "Uint64": true, "IsInt64": true, "IsUint64": true, "Bytes": true, "SetBytes": true, "BitLen": true, "Lsh": true, "Rsh": true, "Bit": true, "SetBit": true, "TrailingZeroBits": true, "FillBytes": true, "Append": true, "GCD": true, "ModInverse": true, "Exp": true, "Sqrt": true, "Rat": true, "NewRat": true, "SetFrac": true, "SetFrac64": true, "SetInt": true, "Num": true, "Denom": true, "IsInt": true, "Inv": true, "RatString": true, "FloatString": true}
 
 // Only explicit closed-world migration can change the ABI of an imported
 // named type. Require every active math/big use to be in the implemented API.
-// A package using Rat, Float, Exp, etc. is left intact and diagnosed normally.
+// A package using Float or other unsupported APIs is left intact and diagnosed normally.
 func prepareBigInt(req Request, fs *token.FileSet, groups map[string]*group, sources map[string]string) (Request, map[string]string) {
 	if !req.ClosedWorld {
 		return req, nil
@@ -89,7 +89,7 @@ func prepareBigInt(req Request, fs *token.FileSet, groups map[string]*group, sou
 func goTypeErrors(ds []Diagnostic) map[string]int {
 	m := map[string]int{}
 	for _, d := range ds {
-		if d.Severity == "error" && (d.Rule == "GO_TYPE" || d.Rule == "GO_DEPENDENCY" || d.Rule == "GO_SYNTAX") {
+		if d.Severity == "error" && (d.Rule == "GO_TYPE" || d.Rule == "GO_DEPENDENCY" || d.Rule == "GO_SYNTAX" || strings.HasPrefix(d.Rule, "OUTPUT_GO_")) {
 			m[d.File+"|"+d.Rule+"|"+d.Message]++
 		}
 	}
@@ -104,4 +104,3 @@ func addsGoTypeErrors(before, after []Diagnostic) bool {
 	}
 	return false
 }
-
