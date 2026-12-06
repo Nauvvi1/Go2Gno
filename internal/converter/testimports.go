@@ -35,7 +35,7 @@ func pruneExcludedTestImports(original, src string) string {
 		})
 		return n
 	}
-	removable := map[string]bool{"bytes": true, "encoding/json": true, "reflect": true, "math/rand": true, "time": true, "fmt": true, "strconv": true, "strings": true, "sort": true, "testing": true, "runtime": true, "sync": true, "math": true, "math/big": true}
+	removable := map[string]bool{"bytes": true, "encoding/json": true, "reflect": true, "math/rand": true, "time": true, "fmt": true, "strconv": true, "strings": true, "sort": true, "testing": true, "runtime": true, "sync": true, "math": true, "math/big": true, "container/heap": true, "container/list": true, "container/ring": true, "hash/crc32": true, "hash/crc64": true, "hash/fnv": true, "encoding/ascii85": true, "encoding/binary": true, "errors": true}
 	var edits []edit
 	for _, d := range b.Decls {
 		gd, ok := d.(*ast.GenDecl)
@@ -59,7 +59,15 @@ func pruneExcludedTestImports(original, src string) string {
 			gone = append(gone, imp)
 		}
 		if len(gone) == len(gd.Specs) {
-			edits = append(edits, edit{tf.Offset(gd.Pos()), tf.Offset(gd.End()), ""})
+			end := tf.Offset(gd.End())
+			j := end
+			for j < len(src) && (src[j] == ' ' || src[j] == '\t') {
+				j++
+			}
+			if j < len(src) && src[j] == ';' {
+				end = j + 1
+			}
+			edits = append(edits, edit{tf.Offset(gd.Pos()), end, ""})
 			continue
 		}
 		for _, imp := range gone {

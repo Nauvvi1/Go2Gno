@@ -47,7 +47,7 @@ func main() {
 	case "convert":
 		e = convert(os.Args[2:])
 	case "version", "--version":
-		fmt.Println("go2gno 0.8.0")
+		fmt.Println("go2gno 0.9.0")
 	case "help", "-h", "--help":
 		usage()
 	default:
@@ -59,7 +59,7 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("Go2Gno 0.8.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-architecture auto|pure|realm] [-build-tags appengine,safe,noasm] [-validate] [-packages .,subdir] [-exclude-functions file_test.go:TestName] [-closed-world] [-prune-unused-generics] [-fetch-deps] [-save-source input.zip] [-revision commit] [-skip-tests] [-exclude-tests file_test.go] [-validator docker|local] [-validation-packages 64] [-validation-timeout 5m] <file|directory|zip|github-url>\n  go2gno version")
+	fmt.Println("Go2Gno 0.9.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-architecture auto|pure|realm] [-build-tags appengine,safe,noasm] [-validate] [-packages .,subdir] [-exclude-functions file_test.go:TestName] [-closed-world] [-prune-unused-generics] [-fetch-deps] [-save-source input.zip] [-revision commit] [-skip-tests] [-exclude-tests file_test.go] [-validator docker|local] [-validation-packages 64] [-validation-timeout 5m] <file|directory|zip|github-url>\n  go2gno version")
 }
 func serve(args []string) error {
 	f := flag.NewFlagSet("serve", flag.ContinueOnError)

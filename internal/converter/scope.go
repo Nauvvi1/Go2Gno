@@ -140,6 +140,15 @@ func excludeTestFunctions(req Request, sources map[string]string, selected map[s
 				continue
 			}
 			start, end := tf.Offset(fn.Pos()), tf.Offset(fn.End())
+			// A compact file can have an explicit semicolon after a function.
+			// Remove it with the declaration; a stray top-level semicolon is invalid.
+			j := end
+			for j < len(src) && (src[j] == ' ' || src[j] == '\t') {
+				j++
+			}
+			if j < len(src) && src[j] == ';' {
+				end = j + 1
+			}
 			edits = append(edits, edit{start, end, "/* Excluded by request. */" + strings.Repeat("\n", strings.Count(src[start:end], "\n"))})
 			delete(names, fn.Name.Name)
 		}

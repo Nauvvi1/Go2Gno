@@ -56,7 +56,7 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 	var literal strings.Builder
 	flush := func() {
 		if literal.Len() > 0 {
-			parts = append(parts, strconv.Quote(literal.String()))
+			parts = append(parts, strings.ReplaceAll(strconv.Quote(literal.String()), "$", "\\x24"))
 			literal.Reset()
 		}
 	}

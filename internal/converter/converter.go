@@ -490,6 +490,36 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		}
 		p.check(byKey[k])
 	}
+	if next, originals := prepareStdlib(req, fs, byKey, sources); len(originals) > 0 {
+		out, e := ConvertContext(ctx, next)
+		if e != nil {
+			return out, e
+		}
+		if !addsGoTypeErrors(r.Diagnostics, out.Diagnostics) {
+			for n, src := range originals {
+				out.Files = append(out.Files, File{"_go2gno/stdlib-original/" + n, src})
+				out.note(n, "change", "STDLIB_PORT", "Redirected supported standard-library imports to bundled pure-Go compatibility sources; original source preserved.")
+				out.note(n, "warning", "STDLIB_PORT_ABI", "Bundled port changes package/type identity and may have different performance; validate in GnoVM.")
+			}
+			sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Name < out.Files[j].Name })
+			sort.SliceStable(out.Diagnostics, func(i, j int) bool {
+				a, b := out.Diagnostics[i], out.Diagnostics[j]
+				if a.File != b.File {
+					return a.File < b.File
+				}
+				if a.Line != b.Line {
+					return a.Line < b.Line
+				}
+				return a.Column < b.Column
+			})
+			out.Groups = nil
+			out.SourceErrors = 0
+			out.TestErrors = 0
+			out.summarize()
+			return out, nil
+		}
+		r.note("", "warning", "STDLIB_PORT_ROLLBACK", "Bundled standard-library migration introduced Go type errors; original imports retained.")
+	}
 	if next, originals := prepareLocalTypes(req, fs, byKey, sources); len(originals) > 0 && len(originalTests) == 0 {
 		out, e := ConvertContext(ctx, next)
 		if e != nil {
@@ -890,7 +920,7 @@ func (s *state) typeText(t types.Type) (string, bool) {
 				typ = f.Name() + " " + typ
 			}
 			if v.Tag(i) != "" {
-				typ += " " + strconv.Quote(v.Tag(i))
+				typ += " " + strings.ReplaceAll(strconv.Quote(v.Tag(i)), "$", "\\x24")
 			}
 			fields = append(fields, typ)
 		}
@@ -975,9 +1005,17 @@ func (s *state) call(c *ast.CallExpr) bool {
 			return true
 		}
 		if p.Imported().Path() == "fmt" && !strings.HasSuffix(s.file.Name(), "_test.go") && (fn.Sel.Name == "Sprintf" || fn.Sel.Name == "Errorf") {
-			s.formatString(c, fn, p)
-		} else if p.Imported().Path() == "encoding/json" && fn.Sel.Name == "Unmarshal" {
-			s.jsonString(c, fn, p)
+			if !s.wrapError(c, fn, p) {
+				s.formatString(c, fn, p)
+			}
+		} else if p.Imported().Path() == "encoding/json" {
+			if fn.Sel.Name != "Unmarshal" || !s.jsonString(c, fn, p) {
+				s.jsonStatic(c, fn, p)
+			}
+		} else if p.Imported().Path() == "errors" {
+			s.errorAs(c, fn, p)
+		} else if p.Imported().Path() == "encoding/binary" {
+			s.binaryStatic(c, fn, p)
 		} else if p.Imported().Path() == "cmp" {
 			s.compareCall(c, fn, p)
 		} else if p.Imported().Path() == "slices" || p.Imported().Path() == "maps" {
@@ -1311,7 +1349,14 @@ func (s *state) run(f *ast.File) {
 			}
 			if id, ok := v.X.(*ast.Ident); ok {
 				if pn, ok := s.info.Uses[id].(*types.PkgName); ok && unsupportedAPI(pn.Imported().Path(), v.Sel.Name) {
-					if pn.Imported().Path() == "sort" {
+					if pn.Imported().Path() == "encoding/binary" || pn.Imported().Path() == "errors" {
+						for _, e := range s.edits {
+							if e.start == s.file.Offset(v.Pos()) && e.end == s.file.Offset(v.End()) {
+								return false
+							}
+						}
+						s.diag(v, "error", "STDLIB_API", pn.Imported().Path()+"."+v.Sel.Name+" requires a supported statically known type.")
+					} else if pn.Imported().Path() == "sort" {
 						for _, e := range s.edits {
 							if e.start == s.file.Offset(v.Pos()) && e.end == s.file.Offset(v.End()) {
 								return false
@@ -1443,7 +1488,7 @@ func (s *state) output(f *ast.File) string {
 	removePaths := map[string]bool{}
 	for _, imp := range f.Imports {
 		ip, _ := strconv.Unquote(imp.Path.Value)
-		if ip == "encoding/json" || ip == "fmt" || ip == "sort" {
+		if ip == "encoding/json" || ip == "fmt" || ip == "sort" || ip == "encoding/binary" || ip == "errors" {
 			if s.fullyReplaced(f, ip) {
 				removePaths[ip] = true
 			}

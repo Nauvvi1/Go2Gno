@@ -89,8 +89,8 @@ func TestV04JSONString(t *testing.T) {
  for _,input:=range cases{expected:="unchanged";json.Unmarshal([]byte(input),&expected);if got:=Decode([]byte(input));got!=expected{t.Fatalf("%q: %q != %q",input,got,expected)}}
  }`)
 	r = one(t, `package p;import "encoding/json";func Decode(data []byte)(string,error){var s string;e:=json.Unmarshal(data,&s);return s,e}`)
-	if r.Errors == 0 {
-		t.Fatal("rewrote observed error", r.Diagnostics)
+	if r.Errors != 0 || !hasRule(r, "JSON_ERROR_ABI", "warning") {
+		t.Fatal("expected static decoder and explicit error ABI warning", r.Diagnostics)
 	}
 }
 

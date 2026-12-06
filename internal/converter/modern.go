@@ -98,7 +98,7 @@ func unsupportedAPI(pkg, name string) bool {
 		}
 	case "math/rand":
 		switch name {
-		case "Int31", "Int31n", "Int63", "Int63n", "Intn", "Seed", "NewSource", "Read":
+		case "Int31", "Int31n", "Int63", "Int63n", "Intn", "Seed", "NewSource", "Read", "Int", "Uint32", "Uint64", "Float32", "Float64", "Perm", "Shuffle", "NormFloat64", "ExpFloat64":
 			return true
 		}
 	case "encoding/binary":
