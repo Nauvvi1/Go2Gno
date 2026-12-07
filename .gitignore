@@ -1,0 +1,9 @@
+.DS_Store
+.env
+.env.local
+.vercel/
+__pycache__/
+*.pyc
+qa-runs/
+*.zip
+*.log
