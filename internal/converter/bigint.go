@@ -12,7 +12,7 @@ import (
 const bigModule = "go2gno.invalid/compat/big"
 const bigDir = "go2gno_compat/big"
 
-var bigAPI = map[string]bool{"And": true, "Or": true, "Xor": true, "AndNot": true, "Not": true, "Int": true, "NewInt": true, "Set": true, "SetInt64": true, "SetUint64": true, "Sign": true, "Cmp": true, "CmpAbs": true, "Abs": true, "Neg": true, "Add": true, "Sub": true, "Mul": true, "Quo": true, "Rem": true, "QuoRem": true, "Div": true, "Mod": true, "DivMod": true, "String": true, "Text": true, "SetString": true, "Int64": true, "Uint64": true, "IsInt64": true, "IsUint64": true, "Bytes": true, "SetBytes": true, "BitLen": true, "Lsh": true, "Rsh": true, "Bit": true, "SetBit": true, "TrailingZeroBits": true, "FillBytes": true, "Append": true, "GCD": true, "ModInverse": true, "Exp": true, "Sqrt": true, "Rat": true, "NewRat": true, "SetFrac": true, "SetFrac64": true, "SetInt": true, "Num": true, "Denom": true, "IsInt": true, "Inv": true, "RatString": true, "FloatString": true}
+var bigAPI = map[string]bool{"Accuracy": true, "Below": true, "Exact": true, "Above": true, "Float64": true, "Float32": true, "SetFloat64": true, "MarshalText": true, "UnmarshalText": true, "MarshalJSON": true, "UnmarshalJSON": true, "And": true, "Or": true, "Xor": true, "AndNot": true, "Not": true, "Int": true, "NewInt": true, "Set": true, "SetInt64": true, "SetUint64": true, "Sign": true, "Cmp": true, "CmpAbs": true, "Abs": true, "Neg": true, "Add": true, "Sub": true, "Mul": true, "Quo": true, "Rem": true, "QuoRem": true, "Div": true, "Mod": true, "DivMod": true, "String": true, "Text": true, "SetString": true, "Int64": true, "Uint64": true, "IsInt64": true, "IsUint64": true, "Bytes": true, "SetBytes": true, "BitLen": true, "Lsh": true, "Rsh": true, "Bit": true, "SetBit": true, "TrailingZeroBits": true, "FillBytes": true, "Append": true, "GCD": true, "ModInverse": true, "Exp": true, "Sqrt": true, "Rat": true, "NewRat": true, "SetFrac": true, "SetFrac64": true, "SetInt": true, "Num": true, "Denom": true, "IsInt": true, "Inv": true, "RatString": true, "FloatString": true}
 
 // Only explicit closed-world migration can change the ABI of an imported
 // named type. Require every active math/big use to be in the implemented API.
@@ -54,7 +54,7 @@ func prepareBigInt(req Request, fs *token.FileSet, groups map[string]*group, sou
 				continue
 			}
 			switch obj.(type) {
-			case *types.TypeName, *types.Func:
+			case *types.TypeName, *types.Func, *types.Const:
 				if !bigAPI[obj.Name()] {
 					return req, nil
 				}

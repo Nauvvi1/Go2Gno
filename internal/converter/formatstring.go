@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// Statically typed literal formatting; no dynamic width, Stringer, reflection,
+// Statically typed literal formatting; selected dynamic width/precision, no Stringer, reflection,
 // wrapping or nonliteral format strings.
 func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.PkgName) (success bool) {
 	oldImports := map[string]string{}
@@ -52,7 +52,8 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 	if len(format) > 4096 {
 		return false
 	}
-	var params, parts []string
+	var params, parts, prelude []string
+	dynamicFormat := false
 	var literal strings.Builder
 	flush := func() {
 		if literal.Len() > 0 {
@@ -61,6 +62,19 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 		}
 	}
 	index := 0
+	consumeInt := func() (string, bool) {
+		if index+1 >= len(c.Args) {
+			return "", false
+		}
+		t := s.info.TypeOf(c.Args[index+1])
+		if t == nil || !types.Identical(types.Default(t), types.Typ[types.Int]) {
+			return "", false
+		}
+		n := fmt.Sprintf("a%d", index)
+		params = append(params, n+" int")
+		index++
+		return n, true
+	}
 	for i := 0; i < len(format); i++ {
 		if format[i] != '%' {
 			literal.WriteByte(format[i])
@@ -85,6 +99,22 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 			i++
 		}
 		width := 0
+		widthExpr, leftExpr, zeroExpr := "0", strconv.FormatBool(left), strconv.FormatBool(zero)
+		var badPrefixes []string
+		dynamicWidth := false
+		if i < len(format) && format[i] == '*' {
+			v, ok := consumeInt()
+			if !ok {
+				return false
+			}
+			dynamicFormat = true
+			dynamicWidth = true
+			i++
+			w, l, bad := "width"+v, "left"+v, "badWidth"+v
+			prelude = append(prelude, w+":="+v+";"+l+":="+leftExpr+";"+bad+":=\"\";if "+w+">1000000||"+w+" < -1000000{"+bad+"=\"%!(BADWIDTH)\";"+w+"=0};if "+w+"<0{"+w+"=-"+w+";"+l+"=true}")
+			widthExpr, leftExpr = w, l
+			badPrefixes = append(badPrefixes, bad)
+		}
 		for i < len(format) && format[i] >= '0' && format[i] <= '9' {
 			width = width*10 + int(format[i]-'0')
 			if width > 256 {
@@ -92,13 +122,31 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 			}
 			i++
 		}
+		if !dynamicWidth {
+			widthExpr = strconv.Itoa(width)
+		}
 		if i >= len(format) {
 			return false
 		}
 		precision := -1
+		precisionExpr := "-1"
+		dynamicPrecision := false
 		if format[i] == '.' {
 			i++
 			precision = 0
+			if i < len(format) && format[i] == '*' {
+				v, ok := consumeInt()
+				if !ok {
+					return false
+				}
+				dynamicFormat = true
+				dynamicPrecision = true
+				i++
+				p, bad := "precision"+v, "badPrec"+v
+				prelude = append(prelude, p+":="+v+";"+bad+":=\"\";if "+p+"<0||"+p+">1000000{"+bad+"=\"%!(BADPREC)\";"+p+"=-1}")
+				precisionExpr = p
+				badPrefixes = append(badPrefixes, bad)
+			}
 			for i < len(format) && format[i] >= '0' && format[i] <= '9' {
 				precision = precision*10 + int(format[i]-'0')
 				if precision > 256 {
@@ -109,6 +157,9 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 			if i == len(format) {
 				return false
 			}
+		}
+		if !dynamicPrecision {
+			precisionExpr = strconv.Itoa(precision)
 		}
 		verb = format[i]
 		if index+1 >= len(c.Args) {
@@ -153,17 +204,19 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 		}
 		index++
 		flush()
+		parts = append(parts, badPrefixes...)
 		startPart := len(parts)
 		floating := b.Info()&types.IsFloat != 0
-		if precision >= 0 && !floating && !(b.Info()&types.IsString != 0 && (verb == 's' || verb == 'q' || verb == 'v')) {
+		intPrecision := b.Info()&types.IsInteger != 0 && strings.ContainsRune("dvxXob", rune(verb))
+		if (precision >= 0 || dynamicPrecision) && !floating && !intPrecision && !(b.Info()&types.IsString != 0 && (verb == 's' || verb == 'q' || verb == 'v')) {
 			return false
 		}
 		switch {
 		case (verb == 's' || verb == 'v' || verb == 'q') && b.Info()&types.IsString != 0:
 			expr := arg
-			if precision >= 0 {
+			if precision >= 0 || dynamicPrecision {
 				h := s.helper("fmt-truncate", "FormatTruncate", `func $NAME(s string,n int)string{for i:=range s{if n==0{return s[:i]};n--};return s}`)
-				expr = h + "(" + expr + "," + strconv.Itoa(precision) + ")"
+				expr = h + "(" + expr + "," + precisionExpr + ")"
 			}
 			if verb == 'q' {
 				alias, ok := s.formatStrconv()
@@ -174,9 +227,6 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 			}
 			parts = append(parts, expr)
 		case strings.ContainsRune("fFeEgGv", rune(verb)) && floating:
-			if verb == 'v' && precision >= 0 {
-				return false
-			}
 			alias, ok := s.formatStrconv()
 			if !ok {
 				return false
@@ -199,7 +249,20 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 			if prec == 0 && (verb == 'g' || verb == 'G') {
 				prec = 1
 			}
-			parts = append(parts, alias+".FormatFloat(float64("+arg+"),"+strconv.QuoteRune(rune(fmtVerb))+","+strconv.Itoa(prec)+","+strconv.Itoa(bits)+")")
+			fp := strconv.Itoa(prec)
+			if dynamicPrecision {
+				v := "floatPrec" + fmt.Sprint(index)
+				stmt := v + ":=" + precisionExpr
+				if strings.ContainsRune("fFeE", rune(verb)) {
+					stmt += ";if " + v + "<0{" + v + "=6}"
+				}
+				if fmtVerb == 'g' || fmtVerb == 'G' {
+					stmt += ";if " + v + "==0{" + v + "=1}"
+				}
+				prelude = append(prelude, stmt)
+				fp = v
+			}
+			parts = append(parts, alias+".FormatFloat(float64("+arg+"),"+strconv.QuoteRune(rune(fmtVerb))+","+fp+","+strconv.Itoa(bits)+")")
 		case verb == 'c' && b.Info()&types.IsInteger != 0 && b.Kind() != types.Uintptr:
 			h := s.helper("fmt-char", "FormatChar", `func $NAME(v uint64)string{if v>0x10ffff{return "\ufffd"};return string(rune(v))}`)
 			parts = append(parts, h+"(uint64("+arg+"))")
@@ -239,12 +302,21 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 		default:
 			return false
 		}
-		if width > 0 {
+		if intPrecision && (precision >= 0 || dynamicPrecision) {
+			h := s.helper("fmt-int-precision-v11", "FormatIntPrecision", `func $NAME(s string,n int)string{if n<0{return s};if n==0&&s=="0"{return ""};sign:="";if len(s)>0&&s[0]=='-'{sign="-";s=s[1:]};if n<=len(s){return sign+s};pad:=make([]byte,n-len(s));for i:=range pad{pad[i]='0'};return sign+string(pad)+s}`)
+			parts[startPart] = h + "(" + parts[startPart] + "," + precisionExpr + ")"
+			if dynamicPrecision {
+				zeroExpr = "(" + zeroExpr + "&&" + precisionExpr + "<0)"
+			} else {
+				zeroExpr = "false"
+			}
+		}
+		if width > 0 || dynamicWidth {
 			// Go pads by rune count, not byte length. Numeric zero padding
 			// belongs after a negative sign; minus overrides zero.
-			pad := s.helper("fmt-pad", "FormatPad", `func $NAME(s string,width int,left,zero,numeric bool)string{n:=len([]rune(s));if n>=width{return s};c:=" ";if zero&&!left&&s!="NaN"&&s!="+Inf"&&s!="-Inf"{c="0"};p:="";for i:=n;i<width;i++{p+=c};if left{return s+p};if c=="0"&&numeric&&len(s)>0&&(s[0]=='-'||s[0]=='+'){return s[:1]+p+s[1:]};return p+s}`)
+			pad := s.helper("fmt-pad", "FormatPad", `func $NAME(s string,width int,left,zero,numeric,floating bool)string{n:=len([]rune(s));if n>=width{return s};c:=" ";if zero&&!left&&(!floating||(s!="NaN"&&s!="+Inf"&&s!="-Inf")){c="0"};buf:=make([]byte,width-n);for i:=range buf{buf[i]=c[0]};p:=string(buf);if left{return s+p};if c=="0"&&numeric&&len(s)>0&&(s[0]=='-'||s[0]=='+'){return s[:1]+p+s[1:]};return p+s}`)
 			numeric := (b.Info()&types.IsInteger != 0 && verb != 'c') || floating
-			parts[startPart] = pad + "(" + parts[startPart] + "," + strconv.Itoa(width) + "," + strconv.FormatBool(left) + "," + strconv.FormatBool(zero) + "," + strconv.FormatBool(numeric) + ")"
+			parts[startPart] = pad + "(" + parts[startPart] + "," + widthExpr + "," + leftExpr + "," + zeroExpr + "," + strconv.FormatBool(numeric) + "," + strconv.FormatBool(floating) + ")"
 		}
 	}
 	if index != len(c.Args)-1 {
@@ -263,7 +335,11 @@ func (e *$NAME) Error() string {return e.message}`)
 		ret = "error"
 	}
 	key := "fmt:" + fn.Sel.Name + ":" + format + ":" + strings.Join(params, ",")
-	name := s.helper(key, "Format", "func $NAME("+strings.Join(params, ",")+") "+ret+" {return "+expr+"}")
+	prefix := ""
+	if len(prelude) > 0 {
+		prefix = strings.Join(prelude, ";") + ";"
+	}
+	name := s.helper(key, "Format", "func $NAME("+strings.Join(params, ",")+") "+ret+" {"+prefix+"return "+expr+"}")
 	// The format expression is a compile-time constant, so omitting it has no
 	// side effects. Keep argument expressions and evaluate each exactly once.
 	s.replace(fn, name)
@@ -276,6 +352,9 @@ func (e *$NAME) Error() string {return e.message}`)
 	}
 	s.edits = append(s.edits, edit{start, end, ""})
 	s.removed[p]++
+	if dynamicFormat {
+		s.diag(c, "warning", "FMT_DYNAMIC_WIDTH_COST", "Dynamic format width/precision can allocate large strings; verify Gno gas budget.")
+	}
 	s.diag(c, "change", "FMT_LITERAL", "Replaced literal fmt formatting with typed deterministic helper; complex formatting remains unsupported.")
 	return true
 }

@@ -343,9 +343,14 @@ func (s *state) jsonDecoder(n *jsonShape, p string) string {
 		}
 		fmt.Fprintf(&b, "if j.kind!='a'{return %sBad()};var first error;", p)
 		if n.kind == "slice" {
-			fmt.Fprintf(&b, "if len(j.arr)==0{*dst=make(%s,0);return nil};if cap(*dst)>=len(j.arr){*dst=(*dst)[:len(j.arr)]}else{old:=*dst;*dst=make(%s,len(j.arr));copy(*dst,old[:cap(old)])};", n.typ, n.typ)
+			fmt.Fprintf(&b, "if len(j.arr)==0{*dst=make(%s,0);return nil};", n.typ)
 		}
-		fmt.Fprintf(&b, "for i,v:=range j.arr{if i>=len(*dst){break};if e:=%s(v,&(*dst)[i],depth+1);e!=nil&&first==nil{first=e}};", child)
+		if n.kind == "slice" {
+			// Decode incrementally, as Go does: existing aliases see writes before growth.
+			fmt.Fprintf(&b, "for i,v:=range j.arr{if i>=len(*dst){if i<cap(*dst){*dst=(*dst)[:i+1]}else{var zero %s;*dst=append(*dst,zero)}};if e:=%s(v,&(*dst)[i],depth+1);e!=nil&&first==nil{first=e}};*dst=(*dst)[:len(j.arr)];", n.elem.typ, child)
+		} else {
+			fmt.Fprintf(&b, "for i,v:=range j.arr{if i>=len(*dst){break};if e:=%s(v,&(*dst)[i],depth+1);e!=nil&&first==nil{first=e}};", child)
+		}
 		if n.kind == "array" {
 			fmt.Fprintf(&b, "for i:=len(j.arr);i<len(*dst);i++{var zero %s;(*dst)[i]=zero};", n.elem.typ)
 		}

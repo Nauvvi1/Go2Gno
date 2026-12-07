@@ -93,7 +93,7 @@ func Decode(data []byte) (p *Block, rest []byte) {
 	for {
 		if bytes.HasPrefix(rest, pemStart[1:]) {
 			rest = rest[len(pemStart)-1:]
-		} else if _, after, ok := bytes.Cut(rest, pemStart); ok {
+		} else if _, after, ok := cutBytes(rest, pemStart); ok {
 			rest = after
 		} else {
 			return nil, data
@@ -119,7 +119,7 @@ func Decode(data []byte) (p *Block, rest []byte) {
 			}
 			line, next := getLine(rest)
 
-			key, val, ok := bytes.Cut(line, colon)
+			key, val, ok := cutBytes(line, colon)
 			if !ok {
 				break
 			}
@@ -313,4 +313,13 @@ func EncodeToMemory(b *Block) []byte {
 		return nil
 	}
 	return buf.Bytes()
+}
+
+// cutBytes uses only the baseline bytes API available in Gno.
+func cutBytes(data, sep []byte) ([]byte, []byte, bool) {
+	i := bytes.Index(data, sep)
+	if i < 0 {
+		return data, nil, false
+	}
+	return data[:i], data[i+len(sep):], true
 }

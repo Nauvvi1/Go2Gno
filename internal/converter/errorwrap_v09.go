@@ -68,6 +68,35 @@ func (s *state) wrapError(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.PkgNam
 		knownNil = append(knownNil, kn)
 		vars = append(vars, v)
 	}
+	// Recognize typed nil pointers to concrete error types declared in this
+	// file, even when passed through an error interface. Arbitrary external
+	// implementations still require review; no reflection or guessed nilness.
+	if s.pkg != nil {
+		var cases []string
+		for _, name := range s.pkg.Scope().Names() {
+			tn, ok := s.pkg.Scope().Lookup(name).(*types.TypeName)
+			if !ok || tn.IsAlias() || tn.Pos() < s.file.Pos(0) || tn.Pos() > s.file.Pos(s.file.Size()) {
+				continue
+			}
+			named, ok := tn.Type().(*types.Named)
+			if !ok || named.TypeParams().Len() > 0 {
+				continue
+			}
+			ptr := types.NewPointer(named)
+			if !types.AssignableTo(ptr, types.Universe.Lookup("error").Type()) {
+				continue
+			}
+			cases = append(cases, "case *"+name+":return v==nil;")
+		}
+		if len(cases) > 0 {
+			nilCheck := s.helper("error-nil-v11:"+strings.Join(cases, ""), "KnownNilError", "func $NAME(e error)bool{switch v:=e.(type){"+strings.Join(cases, "")+"};return false}")
+			for i := range knownNil {
+				if knownNil[i] == "false" {
+					knownNil[i] = nilCheck + "(" + vars[i] + ")"
+				}
+			}
+		}
+	}
 	formatError := s.helper("format-error-v10", "FormatError", `func $NAME(e error, knownNil bool)(m string){if e==nil{return "%!w(<nil>)"};defer func(){if p:=recover();p!=nil{if knownNil{m="<nil>";return};switch v:=p.(type){case string:m="%!w(PANIC=Error method: "+v+")";case error:m="%!w(PANIC=Error method: "+v.Error()+")";default:m="%!w(PANIC=Error method)"}}}();return e.Error()}`)
 	lit := func(x string) string { return strings.ReplaceAll(strconv.Quote(x), "$", "\\x24") }
 	expr := lit(literals[0])

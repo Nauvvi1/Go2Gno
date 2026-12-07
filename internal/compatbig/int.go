@@ -3,6 +3,12 @@
 // It is not a replacement for math/big's complete API or crypto implementation.
 package big
 
+import (
+	"errors"
+	"math"
+	"strconv"
+)
+
 // Int uses little-endian magnitude words. Its zero value is zero. Arithmetic
 // constructs new backing storage, including when a receiver aliases an input.
 type Int struct {
@@ -887,3 +893,184 @@ func (z *Int) Or(x, y *Int) *Int     { return z.bitwise(x, y, '|') }
 func (z *Int) Xor(x, y *Int) *Int    { return z.bitwise(x, y, '^') }
 func (z *Int) AndNot(x, y *Int) *Int { return z.bitwise(x, y, 'n') }
 func (z *Int) Not(x *Int) *Int       { return z.Sub(new(Int).Neg(x), NewInt(1)) }
+
+// Accuracy reports the direction of an inexact conversion, like math/big.
+type Accuracy int
+
+const (
+	Below Accuracy = -1
+	Exact Accuracy = 0
+	Above Accuracy = 1
+)
+
+func (a Accuracy) String() string {
+	switch a {
+	case Below:
+		return "Below"
+	case Exact:
+		return "Exact"
+	case Above:
+		return "Above"
+	}
+	return "Accuracy(" + strconv.Itoa(int(a)) + ")"
+}
+
+// floatBits rounds a signed rational to a binary IEEE format, directly using
+// integer quotient/remainder and ties-to-even (no intermediate float rounding).
+func floatBits(num, den *Int, frac, expBits int) (uint64, Accuracy) {
+	sign := uint64(0)
+	neg := num.Sign() < 0
+	if neg {
+		sign = uint64(1) << uint(frac+expBits)
+	}
+	n := new(Int).Abs(num)
+	if n.Sign() == 0 {
+		return sign, Exact
+	}
+	bias := (1 << uint(expBits-1)) - 1
+	minExp := 1 - bias
+	maxExp := bias
+	under := func() (uint64, Accuracy) {
+		// Go 1.23 math/big reports exact for a binary-exact intermediate
+		// significand below its subnormal adjustment range, even if the
+		// final value underflows. Preserve that reference behavior.
+		if int(den.TrailingZeroBits()) == den.BitLen()-1 && n.BitLen()-int(n.TrailingZeroBits()) <= frac+1 {
+			return sign, Exact
+		}
+		if neg {
+			return sign, Above
+		}
+		return sign, Below
+	}
+	over := func() (uint64, Accuracy) {
+		b := sign | ((uint64(1)<<uint(expBits))-1)<<uint(frac)
+		if neg {
+			return b, Below
+		}
+		return b, Above
+	}
+	e := n.BitLen() - den.BitLen()
+	if e > maxExp+1 {
+		return over()
+	}
+	if e < minExp-frac-1 {
+		return under()
+	}
+	if e >= 0 {
+		if n.Cmp(new(Int).Lsh(den, uint(e))) < 0 {
+			e--
+		}
+	} else {
+		if new(Int).Lsh(n, uint(-e)).Cmp(den) < 0 {
+			e--
+		}
+	}
+	if e > maxExp {
+		return over()
+	}
+	if e < minExp-frac-1 {
+		return under()
+	}
+	shift := frac - e
+	if e < minExp {
+		shift = frac - minExp
+	}
+	a, b := n, new(Int).Set(den)
+	if shift >= 0 {
+		a.Lsh(a, uint(shift))
+	} else {
+		b.Lsh(b, uint(-shift))
+	}
+	q, r := new(Int), new(Int)
+	q.QuoRem(a, b, r)
+	acc := Exact
+	if r.Sign() != 0 {
+		cmp := new(Int).Lsh(r, 1).Cmp(b)
+		if cmp > 0 || cmp == 0 && q.Bit(0) == 1 {
+			q.Add(q, NewInt(1))
+			acc = Above
+		} else {
+			acc = Below
+		}
+		if neg {
+			acc = -acc
+		}
+	}
+	m := q.Uint64()
+	top := uint64(1) << uint(frac)
+	if e < minExp {
+		if m >= top {
+			return sign | top, acc
+		}
+		return sign | m, acc
+	}
+	if m == top<<1 {
+		m >>= 1
+		e++
+	}
+	if e > maxExp {
+		return over()
+	}
+	return sign | uint64(e+bias)<<uint(frac) | (m - top), acc
+}
+func (x *Int) Float64() (float64, Accuracy) {
+	b, a := floatBits(x, NewInt(1), 52, 11)
+	return math.Float64frombits(b), a
+}
+func (x *Rat) Float64() (float64, bool) {
+	b, a := floatBits(x.Num(), x.Denom(), 52, 11)
+	return math.Float64frombits(b), a == Exact
+}
+func (x *Rat) Float32() (float32, bool) {
+	b, a := floatBits(x.Num(), x.Denom(), 23, 8)
+	return math.Float32frombits(uint32(b)), a == Exact
+}
+func (z *Rat) SetFloat64(v float64) *Rat {
+	bits := math.Float64bits(v)
+	exp := int((bits >> 52) & 2047)
+	mant := bits & ((uint64(1) << 52) - 1)
+	if exp == 2047 {
+		return nil
+	}
+	shift := -1074
+	if exp != 0 {
+		mant |= uint64(1) << 52
+		shift = exp - 1023 - 52
+	}
+	n, d := new(Int).SetUint64(mant), NewInt(1)
+	if bits>>63 != 0 {
+		n.Neg(n)
+	}
+	if shift >= 0 {
+		n.Lsh(n, uint(shift))
+	} else {
+		d.Lsh(d, uint(-shift))
+	}
+	return z.SetFrac(n, d)
+}
+func (x *Int) MarshalText() ([]byte, error) { return []byte(x.String()), nil }
+func (z *Int) UnmarshalText(text []byte) error {
+	if _, ok := z.SetString(string(text), 0); !ok {
+		return errors.New("math/big: cannot unmarshal " + strconv.Quote(string(text)) + " into a *big.Int")
+	}
+	return nil
+}
+func (x *Int) MarshalJSON() ([]byte, error) {
+	if x == nil {
+		return []byte("null"), nil
+	}
+	return x.MarshalText()
+}
+func (z *Int) UnmarshalJSON(text []byte) error {
+	if string(text) == "null" {
+		return nil
+	}
+	return z.UnmarshalText(text)
+}
+func (x *Rat) MarshalText() ([]byte, error) { return []byte(x.RatString()), nil }
+func (z *Rat) UnmarshalText(text []byte) error {
+	if _, ok := z.SetString(string(text)); !ok {
+		return errors.New("math/big: cannot unmarshal " + strconv.Quote(string(text)) + " into a *big.Rat")
+	}
+	return nil
+}

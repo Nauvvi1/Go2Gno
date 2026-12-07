@@ -192,21 +192,21 @@ func (d *digest) Sum(in []byte) []byte {
 }
 
 func (d *digest) checkSum() [Size]byte {
-	len := d.len
+	messageLen := d.len
 	// Padding. Add a 1 bit and 0 bits until 56 bytes mod 64.
 	var tmp [64 + 8]byte // padding + length buffer
 	tmp[0] = 0x80
 	var t uint64
-	if len%64 < 56 {
-		t = 56 - len%64
+	if messageLen%64 < 56 {
+		t = 56 - messageLen%64
 	} else {
-		t = 64 + 56 - len%64
+		t = 64 + 56 - messageLen%64
 	}
 
 	// Length in bits.
-	len <<= 3
+	messageLen <<= 3
 	padlen := tmp[:t+8]
-	binary.BigEndian.PutUint64(padlen[t+0:], len)
+	binary.BigEndian.PutUint64(padlen[t+0:], messageLen)
 	d.Write(padlen)
 
 	if d.nx != 0 {

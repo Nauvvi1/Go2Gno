@@ -107,8 +107,13 @@ func TestV04FormatLiteral(t *testing.T) {
  import("testing";"fmt";"math")
  func TestResult(t *testing.T){if Format("a",math.MinInt64,math.MaxUint64,true)!=fmt.Sprintf("%s %d %d %v %%","a",int64(math.MinInt64),uint64(math.MaxUint64),true)||Error("x").Error()!="bad: x"||Constant()!="100%"{t.Fatal("bad format")}}`)
 	r = one(t, `package p;import "fmt";func F(x float64)string{return fmt.Sprintf("%.*f",2,x)}`)
+	if r.Errors != 0 || !hasRule(r, "FMT_LITERAL", "change") {
+		t.Fatal("literal format with runtime precision should migrate", r.Diagnostics)
+	}
+	runTrusted(t, map[string]string{"main.go": get(r, "main.gno")}, `package p;import ("testing";"fmt");func TestResult(t *testing.T){for _,x:=range []float64{1.25,-0.25,1234.567}{if F(x)!=fmt.Sprintf("%.*f",2,x){t.Fatal(F(x))}}}`)
+	r = one(t, `package p;import "fmt";func F(pattern string,x float64)string{return fmt.Sprintf(pattern,x)}`)
 	if r.Errors == 0 {
-		t.Fatal("unsupported fmt hidden", r.Diagnostics)
+		t.Fatal("unsupported nonliteral fmt hidden", r.Diagnostics)
 	}
 }
 func TestV04GenericPrune(t *testing.T) {

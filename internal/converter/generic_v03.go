@@ -88,7 +88,7 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 						}
 						// Defined maps, slices, arrays and method-only interfaces are also
 						// valid concrete types. Type-set interfaces are constraints, not values.
-						if it, ok := named.Underlying().(*types.Interface); ok && !it.IsMethodSet() {
+						if it, ok := named.Underlying().(*types.Interface); ok && !it.IsMethodSet() && !req.ClosedWorld {
 							valid = false
 							continue
 						}
@@ -860,6 +860,16 @@ func planStructured(req Request, fs *token.FileSet, groups map[string]*group, ke
 		}
 		for _, u := range ordered {
 			if len(u.variants) == 0 && !req.PruneUnusedGenerics {
+				// A constraint referred to exclusively by erased type-parameter
+				// lists has no runtime representation. Only erase it in explicit
+				// closed-world mode; public open-world API stays untouched.
+				if req.ClosedWorld {
+					if _, ok := u.node.(*ast.GenDecl); ok {
+						if _, yes := u.obj.Type().Underlying().(*types.Interface); yes {
+							continue
+						}
+					}
+				}
 				valid = false
 				break
 			}

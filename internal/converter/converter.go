@@ -509,6 +509,35 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		}
 		r.note("", "warning", "DOT_IMPORT_ROLLBACK", "Dot-import qualification introduced type errors; original imports retained.")
 	}
+	if next, originals := prepareReserved(req, fs, byKey, sources); len(originals) > 0 && len(originalTests) == 0 {
+		out, e := ConvertContext(ctx, next)
+		if e != nil {
+			return out, e
+		}
+		if !addsGoTypeErrors(r.Diagnostics, out.Diagnostics) {
+			for n, src := range originals {
+				out.Files = append(out.Files, File{"_go2gno/reserved-original/" + n, src})
+				out.note(n, "change", "RESERVED_RENAMED", "Renamed conflicting predeclared identifiers by resolved Go object identity; original source preserved.")
+			}
+			sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Name < out.Files[j].Name })
+			sort.SliceStable(out.Diagnostics, func(i, j int) bool {
+				a, b := out.Diagnostics[i], out.Diagnostics[j]
+				if a.File != b.File {
+					return a.File < b.File
+				}
+				if a.Line != b.Line {
+					return a.Line < b.Line
+				}
+				return a.Column < b.Column
+			})
+			out.Groups = nil
+			out.SourceErrors = 0
+			out.TestErrors = 0
+			out.summarize()
+			return out, nil
+		}
+		r.note("", "warning", "RESERVED_ROLLBACK", "Identifier migration introduced Go type errors; original names retained.")
+	}
 	if next, originals := prepareStdlib(req, fs, byKey, sources); len(originals) > 0 {
 		out, e := ConvertContext(ctx, next)
 		if e != nil {
@@ -1361,6 +1390,11 @@ func (s *state) run(f *ast.File) {
 			}
 		case *ast.SelectorExpr:
 			if id, ok := v.X.(*ast.Ident); ok {
+				if pn, ok := s.info.Uses[id].(*types.PkgName); ok && s.textCompat(v, pn) {
+					return false
+				}
+			}
+			if id, ok := v.X.(*ast.Ident); ok {
 				if pn, ok := s.info.Uses[id].(*types.PkgName); ok && pn.Imported().Path() == "testing" && v.Sel.Name == "TB" {
 					converted := false
 					for _, e := range s.edits {
@@ -1514,7 +1548,7 @@ func (s *state) output(f *ast.File) string {
 	removePaths := map[string]bool{}
 	for _, imp := range f.Imports {
 		ip, _ := strconv.Unquote(imp.Path.Value)
-		if ip == "encoding/json" || ip == "fmt" || ip == "sort" || ip == "encoding/binary" || ip == "errors" {
+		if ip == "encoding/json" || ip == "fmt" || ip == "sort" || ip == "encoding/binary" || ip == "errors" || ip == "strings" || ip == "bytes" {
 			if s.fullyReplaced(f, ip) {
 				removePaths[ip] = true
 			}
