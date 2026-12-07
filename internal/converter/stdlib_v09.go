@@ -17,6 +17,7 @@ func prepareStdlib(req Request, fs *token.FileSet, groups map[string]*group, sou
 	// Local seeded RNG preserves the Go sequence. Never rewrite any use of
 	// package-global randomness or an unresolved rand reference.
 	randSafe := true
+	templateSafe := templateProfile(groups)
 	sha256Needed := false
 	for _, g := range groups {
 		for _, f := range g.files {
@@ -47,33 +48,52 @@ func prepareStdlib(req Request, fs *token.FileSet, groups map[string]*group, sou
 	// active source before its imports are analyzed.
 	rewrites := map[string]map[string]string{}
 	ports := map[string][]File{}
+	var addPort func(string) (string, bool)
+	addPort = func(ip string) (string, bool) {
+		name, src, license, ok := compatstdlib.Source(ip)
+		if !ok {
+			return "", false
+		}
+		mod := "go2gno.invalid/stdlib/" + name
+		if ports[name] != nil {
+			return mod, true
+		}
+		dir := "deps/go2gno_std/" + name
+		for n, old := range sources {
+			if path.Dir(n) == dir || strings.HasPrefix(n, dir+"/") || (path.Base(n) == "go.mod" && moduleIdentity(old) == mod) {
+				return "", false
+			}
+		}
+		if ip == "compress/gzip" {
+			for _, dep := range []string{"compress/flate", "hash/crc32"} {
+				target, yes := addPort(dep)
+				if !yes {
+					return "", false
+				}
+				src = strings.ReplaceAll(src, strconv.Quote(dep), strconv.Quote(target))
+			}
+		}
+		ports[name] = []File{{dir + "/go.mod", "module " + mod + "\n"}, {dir + "/" + name + ".go", src}, {dir + "/LICENSE", license}}
+		return mod, true
+	}
+
 	for _, g := range groups {
 		for _, f := range g.files {
 			for _, imp := range f.Imports {
 				ip, _ := strconv.Unquote(imp.Path.Value)
-				if (ip == "math/rand" && !randSafe) || (ip == "crypto/sha256" && !sha256Needed) {
+				if (ip == "math/rand" && !randSafe) || (ip == "crypto/sha256" && !sha256Needed) || (ip == "text/template" && !templateSafe) {
 					continue
 				}
-				name, src, license, ok := compatstdlib.Source(ip)
-				if !ok {
+				if _, _, _, ok := compatstdlib.Source(ip); !ok {
 					continue
 				}
 				if imp.Name != nil && imp.Name.Name == "." {
 					return req, nil
 				}
-				dir := "deps/go2gno_std/" + name
-				for n := range sources {
-					if path.Dir(n) == dir || strings.HasPrefix(n, dir+"/") {
-						return req, nil
-					}
+				mod, ok := addPort(ip)
+				if !ok {
+					return req, nil
 				}
-				mod := "go2gno.invalid/stdlib/" + name
-				for n, src := range sources {
-					if path.Base(n) == "go.mod" && moduleIdentity(src) == mod {
-						return req, nil
-					}
-				}
-				ports[name] = []File{{dir + "/go.mod", "module " + mod + "\n"}, {dir + "/" + name + ".go", src}, {dir + "/LICENSE", license}}
 				tf := fs.File(imp.Pos())
 				if tf == nil {
 					continue

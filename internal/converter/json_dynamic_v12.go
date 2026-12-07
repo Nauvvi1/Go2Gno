@@ -45,14 +45,18 @@ func (s *state) jsonDynamicEncoder(p string) string {
 	return name
 }
 func (s *state) jsonDynamicDecoder(p string) string {
+	overflow := "nil"
+	if jsonOverflowAllocates {
+		overflow = "float64(0)"
+	}
 	return s.helper("json-dynamic-decoder:"+p, "JSONDynamicDecode", `func $NAME(j `+p+`Node,depth int)(interface{},error){if depth>512{return nil,`+p+`Bad()};switch j.kind{
  case 'n':return nil,nil
  case 't':return true,nil
  case 'f':return false,nil
  case 's':return j.text,nil
- case '#':v,e:=`+p+`ParseFloat(j.text,64);if e!=nil{return nil,e};return v,nil
- case 'a':a:=make([]interface{},len(j.arr));for i,child:=range j.arr{v,e:=$NAME(child,depth+1);if e!=nil{return nil,e};a[i]=v};return a,nil
- case 'o':m:=make(map[string]interface{},len(j.fields));for _,field:=range j.fields{v,e:=$NAME(field.value,depth+1);if e!=nil{return nil,e};m[field.key]=v};return m,nil
+ case '#':v,e:=`+p+`ParseFloat(j.text,64);if e!=nil{return `+overflow+`,e};return v,nil
+ case 'a':a:=make([]interface{},len(j.arr));var first error;for i,child:=range j.arr{v,e:=$NAME(child,depth+1);if e!=nil&&first==nil{first=e};a[i]=v};return a,first
+ case 'o':m:=make(map[string]interface{},len(j.fields));var first error;for _,field:=range j.fields{v,e:=$NAME(field.value,depth+1);if e!=nil&&first==nil{first=e};m[field.key]=v};return m,first
  default:return nil,`+p+`Bad()}}
 `)
 }

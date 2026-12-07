@@ -7,3 +7,5 @@
 
 /* Scoped migration controls */
 dialog{max-height:85vh;overflow:auto}#modal-body .scope-row{display:flex;align-items:center;gap:8px;margin:6px 0;cursor:pointer}#modal-body .scope-row input{width:auto;accent-color:#69c8e5;flex:0 0 auto}#modal-body .scope-row svg{width:16px;height:16px;flex:0 0 auto;color:#69c8e5}.scope-row span{overflow-wrap:anywhere}.scope-list{max-height:144px;overflow:auto;border:1px solid #41464f;border-radius:7px;padding:8px 10px;background:#15171b}
+
+.workspace-bottom{justify-content:flex-end}.diagnostic-notes{margin-top:8px;color:var(--muted)}.diagnostic-notes>summary{cursor:pointer;font-size:12px;padding:8px 0}.diag.note{color:var(--muted)}.diag.note svg{color:var(--muted)}.diagnostic-notes .diag{width:100%;text-align:left}

@@ -99,6 +99,17 @@ func globalWrites(g *group) []ast.Node {
 func planArchitecture(req Request, r *Result, fs *token.FileSet, groups map[string]*group, keys []string) map[string]string {
 	names := map[string]string{}
 	writes := map[string][]ast.Node{}
+	// Gather package-local reference-return summaries for inter-package writes.
+	summaries := map[*types.Func]map[int]bool{}
+	foreign := map[*types.Package]bool{}
+	if len(groups) > 1 {
+		for _, k := range keys {
+			g := groups[k]
+			if g.pkg != nil && !strings.HasSuffix(g.name, "_test") {
+				foreign[g.pkg] = true
+			}
+		}
+	}
 	for _, k := range keys {
 		g := groups[k]
 		if strings.HasSuffix(g.name, "_test") {
@@ -113,13 +124,34 @@ func planArchitecture(req Request, r *Result, fs *token.FileSet, groups map[stri
 		for _, n := range direct {
 			seen[n.Pos()] = true
 		}
-		for _, n := range aliasWrites(g) {
+		for _, n := range aliasWritesProfile(g, nil, nil, true, summaries) {
 			if !seen[n.Pos()] {
 				direct = append(direct, n)
 				seen[n.Pos()] = true
 			}
 		}
 		writes[g.dir] = append(writes[g.dir], direct...)
+	}
+	// Propagate summaries through forwarding functions. The analysis is a bounded
+	// may-alias analysis, not a proof of absence of foreign state mutations.
+	if len(foreign) > 1 {
+		for pass := 0; pass < 3; pass++ {
+			for _, k := range keys {
+				g := groups[k]
+				if hasLocalImport(g, foreign) {
+					aliasWritesProfile(g, summaries, foreign, true, summaries)
+				}
+			}
+		}
+		for _, k := range keys {
+			g := groups[k]
+			if !hasLocalImport(g, foreign) {
+				continue
+			}
+			for _, n := range aliasWritesProfile(g, summaries, foreign, false, nil) {
+				r.add(fs.Position(n.Pos()), "error", "CROSS_PACKAGE_STATE", "Mutation may target storage owned by another package. Move the state into a caller-owned value or use an authorized crossing API; copying or changing the module path alone is unsafe.")
+			}
+		}
 	}
 	arch := req.Architecture
 	if arch == "" {
@@ -197,4 +229,16 @@ func planArchitecture(req Request, r *Result, fs *token.FileSet, groups map[stri
 		r.note("go.mod", "warning", "REALM_IMPORT_REVIEW", "Multi-package realm migration requires manual review of cross-realm calls and shared state.")
 	}
 	return targets
+}
+
+func hasLocalImport(g *group, packages map[*types.Package]bool) bool {
+	if g.pkg == nil || strings.HasSuffix(g.name, "_test") {
+		return false
+	}
+	for _, p := range g.pkg.Imports() {
+		if packages[p] {
+			return true
+		}
+	}
+	return false
 }

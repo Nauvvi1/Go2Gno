@@ -33,10 +33,10 @@ func (s *state) jsonShape(t types.Type, stack map[types.Type]*jsonShape, budget 
 	}
 	*budget--
 	t = types.Unalias(t)
-	if named, ok := t.(*types.Named); ok && named.Obj().Pkg() != nil && (named.Obj().Pkg().Path() == "encoding/json" || named.Obj().Pkg().Path() == bigModule) {
+	if named, ok := t.(*types.Named); ok && named.Obj().Pkg() != nil && (jsonNamedKind(named) != "" || named.Obj().Pkg().Path() == bigModule) {
 		if typ, ok := s.jsonNamedType(named); ok {
 			kind := "number"
-			if named.Obj().Name() == "RawMessage" {
+			if jsonNamedKind(named) == "RawMessage" {
 				kind = "customMarshal"
 			}
 			return &jsonShape{typ: typ, kind: kind}
@@ -271,7 +271,7 @@ func (s *state) jsonRuntime() (string, bool) {
 		s.used[p+a] = true
 	}
 	s.helperNames["json-wire-v09"] = p
-	s.helpers[p] = strings.NewReplacer("$P", p, "$SC", sc, "$ER", er, "$ST", st, "$BA", ba).Replace(jsonWireV09)
+	s.helpers[p] = strings.NewReplacer("$P", p, "$SC", sc, "$ER", er, "$ST", st, "$BA", ba).Replace(jsonProfileWire(jsonWireV09, jsonLiteralReplacement))
 	return p, true
 }
 

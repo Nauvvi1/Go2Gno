@@ -510,6 +510,24 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 	if req.executableScope {
 		r.note("go.mod", "warning", "EXECUTABLE_SCOPE", "Go executable project uses observed-type specialization; exported generic names and math/big type identity can change. Review entry points before deploying as a Gno library.")
 	}
+	if next, originals := prepareOwnedState(req, fs, byKey, sources); len(originals) > 0 && len(originalTests) == 0 {
+		out, e := ConvertContext(ctx, next)
+		if e != nil {
+			return out, e
+		}
+		if !addsGoTypeErrors(r.Diagnostics, out.Diagnostics) && out.Errors == 0 {
+			for n, src := range originals {
+				out.Files = append(out.Files, File{"_go2gno/state-original/" + n, src})
+				out.note(n, "change", "STATE_LOCALIZED", "Executable-private scalar collection is initialized as a fresh caller-owned value; the foreign package remains immutable.")
+			}
+			sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Name < out.Files[j].Name })
+			out.Groups = nil
+			out.SourceErrors = 0
+			out.TestErrors = 0
+			out.summarize()
+			return out, nil
+		}
+	}
 	if next, originals := prepareComplex(req, fs, byKey, sources); len(originals) > 0 {
 		out, e := ConvertContext(ctx, next)
 		if e != nil {

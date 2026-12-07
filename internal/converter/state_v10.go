@@ -11,6 +11,13 @@ import (
 // and calls to functions in the same package. This is a conservative may-alias
 // analysis, not a proof of safety: it deliberately ignores assignment ordering.
 func aliasWrites(g *group) []ast.Node {
+	return aliasWritesProfile(g, nil, nil, true, nil)
+}
+
+// A separate foreign-state pass uses package-owned return summaries from the
+// other packages. It does not confuse freshly allocated return values with
+// references into persistent package storage.
+func aliasWritesProfile(g *group, seeds map[*types.Func]map[int]bool, foreign map[*types.Package]bool, own bool, summary map[*types.Func]map[int]bool) []ast.Node {
 	if g.pkg == nil || g.info == nil {
 		return nil
 	}
@@ -47,6 +54,16 @@ func aliasWrites(g *group) []ast.Node {
 	}
 	vars := map[types.Object]bool{}
 	returns := map[*types.Func]map[int]bool{}
+	for f, indexes := range seeds {
+		if f.Pkg() == g.pkg || !foreign[f.Pkg()] {
+			continue
+		}
+		copyIndexes := map[int]bool{}
+		for i, yes := range indexes {
+			copyIndexes[i] = yes
+		}
+		returns[f] = copyIndexes
+	}
 	functionValues := map[types.Object]map[*types.Func]bool{}
 	obj := func(id *ast.Ident) types.Object {
 		if id == nil {
@@ -59,7 +76,7 @@ func aliasWrites(g *group) []ast.Node {
 	}
 	isGlobal := func(o types.Object) bool {
 		v, ok := o.(*types.Var)
-		return ok && v.Pkg() == g.pkg && v.Parent() == g.pkg.Scope()
+		return ok && v.Pkg() != nil && ((own && v.Pkg() == g.pkg) || (v.Pkg() != g.pkg && foreign[v.Pkg()])) && v.Parent() == v.Pkg().Scope()
 	}
 	refs := func(t types.Type, _ map[types.Type]bool) bool {
 		if t == nil {
@@ -134,7 +151,7 @@ func aliasWrites(g *group) []ast.Node {
 		case *ast.Ident:
 			return isGlobal(obj(x)) || vars[obj(x)]
 		case *ast.SelectorExpr:
-			return owned(x.X) || fieldAlias(e)
+			return isGlobal(obj(x.Sel)) || owned(x.X) || fieldAlias(e)
 		case *ast.IndexExpr:
 			return owned(x.X) || fieldAlias(e)
 		case *ast.StarExpr:
@@ -395,6 +412,21 @@ func aliasWrites(g *group) []ast.Node {
 			break
 		}
 	}
+	if summary != nil {
+		for f, indexes := range returns {
+			if f.Pkg() != g.pkg {
+				continue
+			}
+			if summary[f] == nil {
+				summary[f] = map[int]bool{}
+			}
+			for i, yes := range indexes {
+				if yes {
+					summary[f][i] = true
+				}
+			}
+		}
+	}
 	// Bare assignment to a local alias changes the reference, not its backing
 	// object. Indexed/field/deref writes and mutating builtins change the object.
 	write := func(e ast.Expr) bool {
@@ -403,7 +435,7 @@ func aliasWrites(g *group) []ast.Node {
 		}
 		switch x := e.(type) {
 		case *ast.SelectorExpr:
-			return owned(x.X)
+			return isGlobal(obj(x.Sel)) || owned(x.X)
 		case *ast.IndexExpr:
 			return owned(x.X)
 		case *ast.StarExpr:
@@ -438,7 +470,7 @@ func aliasWrites(g *group) []ast.Node {
 						}
 					}
 				}
-				if sel, ok := x.Fun.(*ast.SelectorExpr); ok && alias(sel.X) {
+				if sel, ok := x.Fun.(*ast.SelectorExpr); own && ok && alias(sel.X) {
 					if f := callable(sel); f != nil && funcs[f] == nil {
 						sig, _ := f.Type().(*types.Signature)
 						if sig != nil && sig.Recv() != nil {

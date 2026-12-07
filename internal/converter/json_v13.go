@@ -81,7 +81,7 @@ func (s *state) jsonDynamicExisting(n *jsonShape, p, h string) string {
 			cases = append(cases, "case "+x.typ+":;")
 		}
 	}
-	return "if *dst!=nil{switch v:=(*dst).(type){case bool,string,float64,float32,int,int8,int16,int32,int64,uint,uint8,uint16,uint32,uint64,[]byte,[]int,[]string,[]interface{},map[string]interface{}: _=v;" + strings.Join(cases, "") + "default:return " + p + "Bad()}};v,e:=" + h + "(j,depth);if e==nil{*dst=v};return e"
+	return "if *dst!=nil{switch v:=(*dst).(type){case bool,string,float64,float32,int,int8,int16,int32,int64,uint,uint8,uint16,uint32,uint64,[]byte,[]int,[]string,[]interface{},map[string]interface{}: _=v;" + strings.Join(cases, "") + "default:return " + p + "Bad()}};v,e:=" + h + "(j,depth);if e==nil||v!=nil{*dst=v};return e"
 }
 
 // MarshalIndent preserves the raw JSON string tokens and only adjusts
@@ -226,15 +226,15 @@ func (s *state) jsonStream(c *ast.CallExpr, fn *ast.SelectorExpr, pn *types.PkgN
 // A file-local port is used only in an executable and only when the package's
 // uses are confined to this file (avoiding independent named-type identities).
 func (s *state) jsonNamedType(t *types.Named) (string, bool) {
-	if !s.executable || t.Obj().Pkg() == nil || t.Obj().Pkg().Path() != "encoding/json" {
+	if !s.executable {
 		return "", false
 	}
-	kind := t.Obj().Name()
+	kind := jsonNamedKind(t)
 	if kind != "Number" && kind != "RawMessage" {
 		return "", false
 	}
 	for id, obj := range s.info.Uses {
-		if obj == t.Obj() && (id.Pos() < s.file.Pos(0) || id.Pos() > s.file.Pos(s.file.Size())) {
+		if _, ok := obj.(*types.TypeName); ok && types.Identical(types.Unalias(obj.Type()), t) && (id.Pos() < s.file.Pos(0) || id.Pos() > s.file.Pos(s.file.Size())) {
 			return "", false
 		}
 	}
@@ -249,7 +249,11 @@ func (s *state) jsonNamedType(t *types.Named) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	return s.helper("json-v13-raw-type", "JSONRawMessage", `type $NAME []byte;func(m $NAME)MarshalJSON()([]byte,error){if m==nil{return []byte("null"),nil};return []byte(m),nil};func(m *$NAME)UnmarshalJSON(data []byte)error{if m==nil{return `+er+`.New("nil RawMessage")};*m=append((*m)[:0],data...);return nil}`), true
+	rawString := ""
+	if t.Obj().Pkg().Path() == "encoding/json/jsontext" {
+		rawString = `;func(m $NAME)String()string{return string(m)}`
+	}
+	return s.helper("json-v13-raw-type", "JSONRawMessage", `type $NAME []byte;func(m $NAME)MarshalJSON()([]byte,error){if m==nil{return []byte("null"),nil};return []byte(m),nil};func(m *$NAME)UnmarshalJSON(data []byte)error{if m==nil{return `+er+`.New("nil RawMessage")};*m=append((*m)[:0],data...);return nil}`+rawString), true
 }
 func (s *state) jsonNamedSelector(v *ast.SelectorExpr, pn *types.PkgName) bool {
 	if pn.Imported().Path() != "encoding/json" {

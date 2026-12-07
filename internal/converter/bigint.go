@@ -1,6 +1,8 @@
 package converter
 
 import (
+	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	compatbig "go2gno/internal/compatbig"
@@ -12,7 +14,7 @@ import (
 const bigModule = "go2gno.invalid/compat/big"
 const bigDir = "go2gno_compat/big"
 
-var bigAPI = map[string]bool{"Accuracy": true, "Below": true, "Exact": true, "Above": true, "Float64": true, "Float32": true, "SetFloat64": true, "MarshalText": true, "UnmarshalText": true, "MarshalJSON": true, "UnmarshalJSON": true, "And": true, "Or": true, "Xor": true, "AndNot": true, "Not": true, "Int": true, "NewInt": true, "Set": true, "SetInt64": true, "SetUint64": true, "Sign": true, "Cmp": true, "CmpAbs": true, "Abs": true, "Neg": true, "Add": true, "Sub": true, "Mul": true, "Quo": true, "Rem": true, "QuoRem": true, "Div": true, "Mod": true, "DivMod": true, "String": true, "Text": true, "SetString": true, "Int64": true, "Uint64": true, "IsInt64": true, "IsUint64": true, "Bytes": true, "SetBytes": true, "BitLen": true, "Lsh": true, "Rsh": true, "Bit": true, "SetBit": true, "TrailingZeroBits": true, "FillBytes": true, "Append": true, "GCD": true, "ModInverse": true, "Exp": true, "Sqrt": true, "Rat": true, "NewRat": true, "SetFrac": true, "SetFrac64": true, "SetInt": true, "Num": true, "Denom": true, "IsInt": true, "Inv": true, "RatString": true, "FloatString": true}
+var bigAPI = map[string]bool{"Float": true, "NewFloat": true, "SetPrec": true, "Prec": true, "Signbit": true, "Acc": true, "Accuracy": true, "Below": true, "Exact": true, "Above": true, "Float64": true, "Float32": true, "SetFloat64": true, "MarshalText": true, "UnmarshalText": true, "MarshalJSON": true, "UnmarshalJSON": true, "And": true, "Or": true, "Xor": true, "AndNot": true, "Not": true, "Int": true, "NewInt": true, "Set": true, "SetInt64": true, "SetUint64": true, "Sign": true, "Cmp": true, "CmpAbs": true, "Abs": true, "Neg": true, "Add": true, "Sub": true, "Mul": true, "Quo": true, "Rem": true, "QuoRem": true, "Div": true, "Mod": true, "DivMod": true, "String": true, "Text": true, "SetString": true, "Int64": true, "Uint64": true, "IsInt64": true, "IsUint64": true, "Bytes": true, "SetBytes": true, "BitLen": true, "Lsh": true, "Rsh": true, "Bit": true, "SetBit": true, "TrailingZeroBits": true, "FillBytes": true, "Append": true, "GCD": true, "ModInverse": true, "Exp": true, "Sqrt": true, "Rat": true, "NewRat": true, "SetFrac": true, "SetFrac64": true, "SetInt": true, "Num": true, "Denom": true, "IsInt": true, "Inv": true, "RatString": true, "FloatString": true}
 
 // Only explicit closed-world migration can change the ABI of an imported
 // named type. Require every active math/big use to be in the implemented API.
@@ -27,6 +29,7 @@ func prepareBigInt(req Request, fs *token.FileSet, groups map[string]*group, sou
 		}
 	}
 	edits := map[string][]edit{}
+	floatNeeded := false
 	for _, g := range groups {
 		found := false
 		for _, f := range g.files {
@@ -49,9 +52,58 @@ func prepareBigInt(req Request, fs *token.FileSet, groups map[string]*group, sou
 		if g.pkg == nil || len(g.typeErr) > 0 {
 			return req, nil
 		}
+		// Restrict Float APIs by their actual receiver, not just method name.
+		for _, f := range g.files {
+			safe := true
+			ast.Inspect(f, func(n ast.Node) bool {
+				c, ok := n.(*ast.CallExpr)
+				if !ok {
+					return true
+				}
+				sel, ok := c.Fun.(*ast.SelectorExpr)
+				if !ok {
+					return true
+				}
+				fn, ok := g.info.Uses[sel.Sel].(*types.Func)
+				if !ok || !isBigFloatMethod(fn) {
+					return true
+				}
+				if fn.Name() == "Text" {
+					if len(c.Args) != 2 {
+						safe = false
+						return false
+					}
+					v := g.info.Types[c.Args[0]].Value
+					prec := g.info.Types[c.Args[1]].Value
+					if v == nil || prec == nil {
+						safe = false
+						return false
+					}
+					fmtVal, ok := constant.Int64Val(v)
+					p, ok2 := constant.Int64Val(prec)
+					if !ok || !ok2 || fmtVal != 'f' || p < 0 || p > 4096 {
+						safe = false
+						return false
+					}
+				}
+				return true
+			})
+			if !safe {
+				return req, nil
+			}
+		}
 		for _, obj := range g.info.Uses {
 			if obj == nil || obj.Pkg() == nil || obj.Pkg().Path() != "math/big" {
 				continue
+			}
+			if obj.Name() == "Float" || obj.Name() == "NewFloat" {
+				floatNeeded = true
+			}
+			if fn, ok := obj.(*types.Func); ok && isBigFloatMethod(fn) {
+				floatNeeded = true
+				if !bigFloatMethods[fn.Name()] {
+					return req, nil
+				}
 			}
 			switch obj.(type) {
 			case *types.TypeName, *types.Func, *types.Const:
@@ -68,7 +120,11 @@ func prepareBigInt(req Request, fs *token.FileSet, groups map[string]*group, sou
 	}
 	files := append([]File(nil), req.Files...)
 	originals := map[string]string{}
-	total := len(compatbig.Source)
+	bigSource := compatbig.Source
+	if floatNeeded {
+		bigSource += "\n" + strings.TrimPrefix(compatbig.FloatSource, "package big\n\nimport \"math\"\n")
+	}
+	total := len(bigSource)
 	for i, f := range files {
 		if es := edits[f.Name]; len(es) > 0 {
 			originals[f.Name] = f.Content
@@ -79,7 +135,7 @@ func prepareBigInt(req Request, fs *token.FileSet, groups map[string]*group, sou
 	if len(files)+2 > MaxFiles || total+100 > MaxBytes {
 		return req, nil
 	}
-	files = append(files, File{bigDir + "/go.mod", "module " + bigModule + "\n"}, File{bigDir + "/int.go", compatbig.Source})
+	files = append(files, File{bigDir + "/go.mod", "module " + bigModule + "\n"}, File{bigDir + "/int.go", bigSource})
 	sort.Slice(files, func(i, j int) bool { return files[i].Name < files[j].Name })
 	req.Files = files
 	return req, originals
@@ -103,4 +159,19 @@ func addsGoTypeErrors(before, after []Diagnostic) bool {
 		}
 	}
 	return false
+}
+
+var bigFloatMethods = map[string]bool{"Prec": true, "SetPrec": true, "Sign": true, "Signbit": true, "Cmp": true, "Acc": true, "SetInt64": true, "SetUint64": true, "SetInt": true, "SetRat": true, "SetFloat64": true, "Set": true, "Abs": true, "Neg": true, "Add": true, "Sub": true, "Mul": true, "Quo": true, "Sqrt": true, "Float64": true, "Float32": true, "Text": true}
+
+func isBigFloatMethod(fn *types.Func) bool {
+	sig, ok := fn.Type().(*types.Signature)
+	if !ok || sig.Recv() == nil {
+		return false
+	}
+	t := sig.Recv().Type()
+	if p, ok := t.(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	n, ok := types.Unalias(t).(*types.Named)
+	return ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "math/big" && n.Obj().Name() == "Float"
 }

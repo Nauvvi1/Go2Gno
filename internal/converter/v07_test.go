@@ -51,7 +51,7 @@ func Product(a,b string) string { x,ok:=new(big.Int).SetString(a,10);if !ok{pani
 		t.Fatal(r.Files)
 	}
 	runV07Project(t, r, map[string]string{"behavior_test.go": `package calc;import "testing";func TestProduct(t *testing.T){if Product("123456789012345678901234567890","-98765432109876543210")!="-12193263113702179522496570642237463801111263526900"{t.Fatal(Product("123456789012345678901234567890","-98765432109876543210"))}}`})
-	bad := `package calc;import "math/big";func F()*big.Float{return big.NewFloat(1.3)}`
+	bad := `package calc;import "math/big";func F()*big.Float{return big.NewFloat(1.3).SetMode(big.ToPositiveInf)}`
 	r, e = Convert(Request{Files: []File{{"main.go", bad}}, ClosedWorld: true})
 	if e != nil || r.Errors == 0 || hasRule(r, "BIGINT_RUNTIME", "change") {
 		t.Fatal(e, r.Diagnostics)
