@@ -105,3 +105,15 @@ func TestAdmissionBound(t *testing.T) {
 		t.Fatal("slot leak")
 	}
 }
+
+// A fresh editor paste must work without choosing closed-world settings.
+func TestV12PasteExecutable(t *testing.T) {
+	h := Handler(validator.New("off"))
+	payload, _ := json.Marshal(converter.Request{Files: []converter.File{{Name: "main.go", Content: `package main;import "fmt";func Sum[T ~int|~int64](a,b T)T{return a+b};func main(){fmt.Printf("sum=%d\n",Sum(2,3))}`}}})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("POST", "/api/convert", bytes.NewReader(payload)))
+	var r converter.Result
+	if err := json.Unmarshal(w.Body.Bytes(), &r); err != nil || w.Code != 200 || r.Errors != 0 || r.Validation.Status != "not_requested" {
+		t.Fatal(w.Code, w.Body.String(), err)
+	}
+}

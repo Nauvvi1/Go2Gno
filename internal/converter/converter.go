@@ -48,6 +48,7 @@ type Request struct {
 	SourceRevision      string   `json:"sourceRevision,omitempty"`
 	specialized         bool
 	specializationPass  int
+	executableScope     bool
 }
 type Diagnostic struct {
 	File     string `json:"file"`
@@ -490,6 +491,25 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		}
 		p.check(byKey[k])
 	}
+	// A standalone Go executable is not an importable library. Its observed
+	// generic instances can therefore be specialized by default, while ordinary
+	// libraries keep the explicit closed-world opt-in and public API checks.
+	if !req.ClosedWorld && len(byKey) == 1 && len(dirs) == 1 && len(originalTests) == 0 {
+		for _, g := range byKey {
+			if g.name == "main" && g.dir == "." && len(g.typeErr) == 0 && g.pkg != nil {
+				if fn, ok := g.pkg.Scope().Lookup("main").(*types.Func); ok {
+					sig := fn.Type().(*types.Signature)
+					if sig.Params().Len() == 0 && sig.Results().Len() == 0 && !sig.Variadic() {
+						req.ClosedWorld = true
+						req.executableScope = true
+					}
+				}
+			}
+		}
+	}
+	if req.executableScope {
+		r.note("go.mod", "warning", "EXECUTABLE_SCOPE", "Standalone Go main uses observed-type specialization; exported generic names and math/big type identity can change. Review entry points before deploying as a Gno library.")
+	}
 	if next, originals := prepareDotImports(req, fs, byKey, sources); len(originals) > 0 && len(originalTests) == 0 {
 		out, e := ConvertContext(ctx, next)
 		if e != nil {
@@ -869,6 +889,8 @@ type state struct {
 	originalModule, dir  string
 	localImports         map[string]string
 	discarded            map[*ast.CallExpr]bool
+	arrayCopies          map[*ast.CallExpr]*ast.StarExpr
+	arrayNoEval          map[*ast.CallExpr]bool
 	generatedImports     map[string]string
 }
 
@@ -1028,6 +1050,9 @@ func (s *state) typeText(t types.Type) (string, bool) {
 	}
 }
 func (s *state) call(c *ast.CallExpr) bool {
+	if s.sliceArray(c) {
+		return true
+	}
 	if s.explicitLibrary(c) {
 		return true
 	}
@@ -1055,9 +1080,11 @@ func (s *state) call(c *ast.CallExpr) bool {
 		if !ok {
 			return true
 		}
-		if p.Imported().Path() == "fmt" && !strings.HasSuffix(s.file.Name(), "_test.go") && (fn.Sel.Name == "Sprintf" || fn.Sel.Name == "Errorf") {
-			if !s.wrapError(c, fn, p) {
-				s.formatString(c, fn, p)
+		if p.Imported().Path() == "fmt" && !strings.HasSuffix(s.file.Name(), "_test.go") {
+			if !s.fmtPlain(c, fn, p) && !s.wrapError(c, fn, p) {
+				if fn.Sel.Name == "Sprintf" || fn.Sel.Name == "Errorf" || (fn.Sel.Name == "Printf" && s.discarded[c]) {
+					s.formatString(c, fn, p)
+				}
 			}
 		} else if p.Imported().Path() == "encoding/json" {
 			if fn.Sel.Name != "Unmarshal" || !s.jsonString(c, fn, p) {
@@ -1324,7 +1351,55 @@ var supported = map[string]bool{"bufio": true, "encoding": true, "encoding/base3
 
 func (s *state) run(f *ast.File) {
 	s.discarded = map[*ast.CallExpr]bool{}
+	s.arrayCopies = map[*ast.CallExpr]*ast.StarExpr{}
+	s.arrayNoEval = map[*ast.CallExpr]bool{}
+	recordCopy := func(xs []ast.Expr) {
+		for _, x := range xs {
+			if st, ok := ast.Unparen(x).(*ast.StarExpr); ok {
+				if c, yes := ast.Unparen(st.X).(*ast.CallExpr); yes {
+					s.arrayCopies[c] = st
+				}
+			}
+		}
+	}
+	markNoEval := func(x ast.Expr) {
+		ast.Inspect(x, func(n ast.Node) bool {
+			if c, ok := n.(*ast.CallExpr); ok {
+				s.arrayNoEval[c] = true
+			}
+			return true
+		})
+	}
 	ast.Inspect(f, func(n ast.Node) bool {
+		if d, ok := n.(*ast.DeferStmt); ok {
+			s.discarded[d.Call] = true
+		}
+		switch x := n.(type) {
+		case *ast.ReturnStmt:
+			recordCopy(x.Results)
+		case *ast.AssignStmt:
+			recordCopy(x.Rhs)
+		case *ast.ValueSpec:
+			recordCopy(x.Values)
+		case *ast.CallExpr:
+			if s.info.Types[x].Value != nil {
+				if id, ok := x.Fun.(*ast.Ident); ok {
+					if b, yes := s.info.Uses[id].(*types.Builtin); yes && (b.Name() == "len" || b.Name() == "cap") {
+						for _, a := range x.Args {
+							markNoEval(a)
+						}
+					}
+				}
+			}
+		case *ast.RangeStmt:
+			if x.Value == nil {
+				if t := s.info.TypeOf(x.X); t != nil {
+					if _, ok := t.Underlying().(*types.Array); ok {
+						markNoEval(x.X)
+					}
+				}
+			}
+		}
 		if x, ok := n.(*ast.ExprStmt); ok {
 			if c, ok := x.X.(*ast.CallExpr); ok {
 				s.discarded[c] = true
@@ -1388,9 +1463,11 @@ func (s *state) run(f *ast.File) {
 					}
 				}
 			}
+		case *ast.BinaryExpr:
+			s.explicitShift(v)
 		case *ast.SelectorExpr:
 			if id, ok := v.X.(*ast.Ident); ok {
-				if pn, ok := s.info.Uses[id].(*types.PkgName); ok && s.textCompat(v, pn) {
+				if pn, ok := s.info.Uses[id].(*types.PkgName); ok && (s.textCompat(v, pn) || s.ioutilCompat(v, pn)) {
 					return false
 				}
 			}
@@ -1510,7 +1587,7 @@ func (s *state) run(f *ast.File) {
 			}
 			continue
 		}
-		if (ip == "encoding/json" || ip == "fmt") && s.fullyReplaced(f, ip) {
+		if (ip == "encoding/json" || ip == "fmt" || ip == "io/ioutil") && s.fullyReplaced(f, ip) {
 			continue
 		}
 		if !supported[ip] {
@@ -1548,7 +1625,7 @@ func (s *state) output(f *ast.File) string {
 	removePaths := map[string]bool{}
 	for _, imp := range f.Imports {
 		ip, _ := strconv.Unquote(imp.Path.Value)
-		if ip == "encoding/json" || ip == "fmt" || ip == "sort" || ip == "encoding/binary" || ip == "errors" || ip == "strings" || ip == "bytes" {
+		if ip == "encoding/json" || ip == "fmt" || ip == "sort" || ip == "encoding/binary" || ip == "errors" || ip == "strings" || ip == "bytes" || ip == "io/ioutil" {
 			if s.fullyReplaced(f, ip) {
 				removePaths[ip] = true
 			}
@@ -1612,6 +1689,7 @@ func (s *state) output(f *ast.File) string {
 			}
 			s.edits = append(s.edits, edit{s.file.Offset(gd.Pos()), end, ""})
 		} else {
+			var deletions []edit
 			for _, sp := range gd.Specs {
 				ip, _ := strconv.Unquote(sp.(*ast.ImportSpec).Path.Value)
 				if removePaths[ip] {
@@ -1632,9 +1710,23 @@ func (s *state) output(f *ast.File) string {
 							start = j
 						}
 					}
-					s.edits = append(s.edits, edit{start, end, ""})
+					deletions = append(deletions, edit{start, end, ""})
 				}
 			}
+			// Adjacent removed specs can share an explicit semicolon. Merge
+			// ranges before applying edits or one deletion is silently skipped.
+			sort.Slice(deletions, func(i, j int) bool { return deletions[i].start < deletions[j].start })
+			var merged []edit
+			for _, e := range deletions {
+				if n := len(merged); n > 0 && e.start <= merged[n-1].end {
+					if e.end > merged[n-1].end {
+						merged[n-1].end = e.end
+					}
+				} else {
+					merged = append(merged, e)
+				}
+			}
+			s.edits = append(s.edits, merged...)
 		}
 	}
 	sort.SliceStable(s.edits, func(i, j int) bool {

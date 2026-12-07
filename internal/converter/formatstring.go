@@ -52,7 +52,7 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 	if len(format) > 4096 {
 		return false
 	}
-	var params, parts, prelude []string
+	var params, parts, prelude, wrapped []string
 	dynamicFormat := false
 	var literal strings.Builder
 	flush := func() {
@@ -89,10 +89,12 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 			literal.WriteByte('%')
 			continue
 		}
-		left, zero := false, false
-		for i < len(format) && (format[i] == '-' || format[i] == '0') {
+		left, zero, plus := false, false, false
+		for i < len(format) && (format[i] == '-' || format[i] == '0' || format[i] == '+') {
 			if format[i] == '-' {
 				left = true
+			} else if format[i] == '+' {
+				plus = true
 			} else {
 				zero = true
 			}
@@ -162,6 +164,9 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 			precisionExpr = strconv.Itoa(precision)
 		}
 		verb = format[i]
+		if plus && verb != 'v' {
+			return false
+		}
 		if index+1 >= len(c.Args) {
 			return false
 		}
@@ -169,10 +174,60 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 		if t == nil {
 			return false
 		}
+		if verb == 'w' && fn.Sel.Name == "Errorf" && !left && !zero && !plus && width == 0 && !dynamicWidth && precision < 0 && !dynamicPrecision {
+			errType := types.Universe.Lookup("error").Type()
+			if !types.AssignableTo(t, errType) || types.NewMethodSet(t).Lookup(nil, "Format") != nil {
+				return false
+			}
+			arg := fmt.Sprintf("a%d", index)
+			typ := "error"
+			kn := "false"
+			if _, ok := t.Underlying().(*types.Pointer); ok {
+				var yes bool
+				typ, yes = s.typeText(t)
+				if !yes {
+					return false
+				}
+				kn = arg + "==nil"
+			} else {
+				kn = s.knownErrorNil(arg)
+			}
+			h := s.helper("format-error-v10", "FormatError", `func $NAME(e error, knownNil bool)(m string){if e==nil{return "%!w(<nil>)"};defer func(){if p:=recover();p!=nil{if knownNil{m="<nil>";return};switch v:=p.(type){case string:m="%!w(PANIC=Error method: "+v+")";case error:m="%!w(PANIC=Error method: "+v.Error()+")";default:m="%!w(PANIC=Error method)"}}}();return e.Error()}`)
+			params = append(params, arg+" "+typ)
+			wrapped = append(wrapped, arg)
+			index++
+			flush()
+			parts = append(parts, h+"("+arg+","+kn+")")
+			continue
+		}
 		b, ok := types.Unalias(t).Underlying().(*types.Basic)
+		if verb == 'v' && width == 0 && !dynamicWidth && precision < 0 && !dynamicPrecision && !left && !zero && (!ok || plus || !plainFmt(t) || t == types.Typ[types.UntypedNil]) {
+			arg := fmt.Sprintf("a%d", index)
+			typ := "interface{}"
+			expr := `"<nil>"`
+			if t != types.Typ[types.UntypedNil] {
+				var yes bool
+				typ, yes = s.typeText(types.Default(t))
+				if !yes {
+					return false
+				}
+				h, yes := s.fmtValueMode(t, 0, plus)
+				if !yes {
+					return false
+				}
+				expr = h + "(" + arg + ")"
+			}
+			params = append(params, arg+" "+typ)
+			index++
+			flush()
+			parts = append(parts, badPrefixes...)
+			parts = append(parts, expr)
+			continue
+		}
 		if !ok {
 			return false
 		}
+
 		typ := b.Name()
 		named := false
 		if n, ok := types.Unalias(t).(*types.Named); ok {
@@ -329,9 +384,22 @@ func (s *state) formatString(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.Pkg
 	expr := strings.Join(parts, " + ")
 	ret := "string"
 	if fn.Sel.Name == "Errorf" {
-		err := s.helper("fmt-error", "FormattedError", `type $NAME struct { message string }
+		switch len(wrapped) {
+		case 0:
+			err := s.helper("fmt-error", "FormattedError", `type $NAME struct { message string }
 func (e *$NAME) Error() string {return e.message}`)
-		expr = "&" + err + "{message: " + expr + "}"
+			expr = "&" + err + "{message: " + expr + "}"
+		case 1:
+			err := s.helper("wrapped-error-v09", "WrappedError", `type $NAME struct{message string; cause error};func(e *$NAME)Error()string{return e.message};func(e *$NAME)Unwrap()error{return e.cause}`)
+			expr = "&" + err + "{message:" + expr + ",cause:" + wrapped[0] + "}"
+		default:
+			err := s.helper("multi-wrap-v10", "MultiWrappedError", `type $NAME struct{message string;causes []error};func(e *$NAME)Error()string{return e.message};func(e *$NAME)Unwrap()[]error{return e.causes}`)
+			prelude = append(prelude, "message:="+expr+";var causes []error;for _,e:=range []error{"+strings.Join(wrapped, ",")+"}{if e!=nil{causes=append(causes,e)}}")
+			expr = "&" + err + "{message:message,causes:causes}"
+		}
+		if len(wrapped) > 0 {
+			s.diag(c, "warning", "FMT_WRAP_ABI", "Mixed literal formatting preserves the error chain; dynamic custom Formatter and external typed-nil behavior require review.")
+		}
 		ret = "error"
 	}
 	key := "fmt:" + fn.Sel.Name + ":" + format + ":" + strings.Join(params, ",")
@@ -339,7 +407,13 @@ func (e *$NAME) Error() string {return e.message}`)
 	if len(prelude) > 0 {
 		prefix = strings.Join(prelude, ";") + ";"
 	}
-	name := s.helper(key, "Format", "func $NAME("+strings.Join(params, ",")+") "+ret+" {"+prefix+"return "+expr+"}")
+	body := "return " + expr
+	if fn.Sel.Name == "Printf" {
+		ret = ""
+		body = "print(" + expr + ")"
+		s.diag(c, "warning", "PRINT_VM_OUTPUT", "Print output goes to VM output, not OS stdout; return values are not emulated.")
+	}
+	name := s.helper(key, "Format", "func $NAME("+strings.Join(params, ",")+") "+ret+" {"+prefix+body+"}")
 	// The format expression is a compile-time constant, so omitting it has no
 	// side effects. Keep argument expressions and evaluate each exactly once.
 	s.replace(fn, name)

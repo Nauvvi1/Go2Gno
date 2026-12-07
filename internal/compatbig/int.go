@@ -927,7 +927,7 @@ func floatBits(num, den *Int, frac, expBits int) (uint64, Accuracy) {
 	if n.Sign() == 0 {
 		return sign, Exact
 	}
-	bias := (1 << uint(expBits-1)) - 1
+	bias := (int(1) << uint(expBits-1)) - 1
 	minExp := 1 - bias
 	maxExp := bias
 	under := func() (uint64, Accuracy) {

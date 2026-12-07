@@ -90,6 +90,11 @@ func (s *state) jsonShape(t types.Type, stack map[types.Type]*jsonShape, budget 
 		default:
 			return nil
 		}
+	case *types.Interface:
+		if x.NumMethods() != 0 || !x.IsMethodSet() {
+			return nil
+		}
+		n.kind = "dynamic"
 	case *types.Pointer:
 		n.kind = "ptr"
 		n.elem = s.jsonShape(x.Elem(), stack, budget)
@@ -234,7 +239,7 @@ func jsonEmpty(n *jsonShape, v string) string {
 		return "!" + v
 	case "int", "uint", "float":
 		return v + "==0"
-	case "ptr":
+	case "ptr", "dynamic":
 		return v + "==nil"
 	case "string", "slice", "map", "array":
 		return "len(" + v + ")==0"
@@ -267,6 +272,9 @@ func (s *state) jsonEncoder(n *jsonShape, p string) string {
 		fmt.Fprintf(&b, "return %sUint(uint64(v)),nil", p)
 	case "float":
 		fmt.Fprintf(&b, "return %sFloat(float64(v),%d)", p, n.bits)
+	case "dynamic":
+		h := s.jsonDynamicEncoder(p)
+		fmt.Fprintf(&b, "return %s(v,depth)", h)
 	case "ptr":
 		fmt.Fprintf(&b, "if v==nil{return []byte(\"null\"),nil};return %s(*v,depth+1)", child)
 	case "slice", "array":
@@ -330,6 +338,9 @@ func (s *state) jsonDecoder(n *jsonShape, p string) string {
 	case "int", "uint", "float":
 		method := map[string]string{"int": "ParseInt", "uint": "ParseUint", "float": "ParseFloat"}[n.kind]
 		fmt.Fprintf(&b, "if j.kind=='n'{return nil};if j.kind!='#'{return %sBad()};v,e:=%s%s(j.text,%d);if e!=nil{return e};*dst=(%s)(v);return nil", p, p, method, n.bits, n.typ)
+	case "dynamic":
+		h := s.jsonDynamicDecoder(p)
+		fmt.Fprintf(&b, "if *dst!=nil{switch (*dst).(type){case bool,string,float64,float32,int,int8,int16,int32,int64,uint,uint8,uint16,uint32,uint64,[]interface{},map[string]interface{}:default:return %sBad()}};v,e:=%s(j,depth);if e==nil{*dst=v};return e", p, h)
 	case "ptr":
 		fmt.Fprintf(&b, "if j.kind=='n'{*dst=nil;return nil};if *dst==nil{*dst=(%s)(new(%s))};return %s(j,(*%s)(*dst),depth+1)", n.typ, n.elem.typ, child, n.elem.typ)
 	case "slice", "array":
@@ -426,7 +437,7 @@ func (s *state) jsonStatic(c *ast.CallExpr, fn *ast.SelectorExpr, pn *types.PkgN
 	}
 	budget := 128
 	n := s.jsonShape(t, map[types.Type]*jsonShape{}, &budget)
-	if n == nil {
+	if n == nil || (n.kind == "dynamic" && mode == "Marshal") {
 		return false
 	}
 	p, ok := s.jsonRuntime()
@@ -444,7 +455,7 @@ func (s *state) jsonStatic(c *ast.CallExpr, fn *ast.SelectorExpr, pn *types.PkgN
 	s.replace(fn, name)
 	s.removed[pn]++
 	s.diag(c, "change", "JSON_STATIC", "Generated reflection-free JSON codec for a statically known data shape.")
-	s.diag(c, "warning", "JSON_ERROR_ABI", "JSON error types/messages and some partial-update edge cases differ; recursive encoding is depth-bounded; custom marshalers, embedded fields and interface values require manual review.")
+	s.diag(c, "warning", "JSON_ERROR_ABI", "JSON error types/messages and some partial-update edge cases differ; recursive encoding is depth-bounded; custom marshalers and embedded fields require manual review. Dynamic JSON containers accept only the documented primitive runtime types and JSON-shaped containers; other values return errors.")
 	return true
 }
 

@@ -146,7 +146,7 @@ func TestV06NegativeMatrix(t *testing.T) {
 		"iterator-return":         `func F(s func(func(int)bool))int{for x:=range s{return x};return 0}`,
 		"iterator-defer":          `func F(s func(func(int)bool)){for range s{defer F(s)}}`,
 		"complex":                 `var F complex128`,
-		"unsupported-json-result": `import "encoding/json";func F(b []byte)(interface{},error){var s interface{};e:=json.Unmarshal(b,&s);return s,e}`,
+		"unsupported-json-result": `import "encoding/json";type V interface{Value()int};func F(b []byte)(V,error){var s V;e:=json.Unmarshal(b,&s);return s,e}`,
 		"dynamic-slices-value":    `import "slices";var F=slices.All[[]int,int]`,
 		"unsupported-binary":      `import "encoding/binary";var F=binary.Read`,
 		"unsupported-allocs":      `import "testing";var F=testing.AllocsPerRun`,

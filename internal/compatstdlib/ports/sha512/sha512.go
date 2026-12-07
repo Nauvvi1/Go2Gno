@@ -329,8 +329,9 @@ func Sum384(data []byte) [Size384]byte {
 	d.Reset()
 	d.Write(data)
 	sum := d.checkSum()
-	ap := (*[Size384]byte)(sum[:])
-	return *ap
+	var result [Size384]byte
+	copy(result[:], sum[:])
+	return result
 }
 
 // Sum512_224 returns the Sum512/224 checksum of the data.
@@ -339,8 +340,9 @@ func Sum512_224(data []byte) [Size224]byte {
 	d.Reset()
 	d.Write(data)
 	sum := d.checkSum()
-	ap := (*[Size224]byte)(sum[:])
-	return *ap
+	var result [Size224]byte
+	copy(result[:], sum[:])
+	return result
 }
 
 // Sum512_256 returns the Sum512/256 checksum of the data.
@@ -349,8 +351,9 @@ func Sum512_256(data []byte) [Size256]byte {
 	d.Reset()
 	d.Write(data)
 	sum := d.checkSum()
-	ap := (*[Size256]byte)(sum[:])
-	return *ap
+	var result [Size256]byte
+	copy(result[:], sum[:])
+	return result
 }
 
 var _K = []uint64{

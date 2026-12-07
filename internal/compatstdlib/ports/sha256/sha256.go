@@ -244,8 +244,9 @@ func Sum224(data []byte) [Size224]byte {
 	d.Reset()
 	d.Write(data)
 	sum := d.checkSum()
-	ap := (*[Size224]byte)(sum[:])
-	return *ap
+	var result [Size224]byte
+	copy(result[:], sum[:])
+	return result
 }
 
 var _K = []uint32{
