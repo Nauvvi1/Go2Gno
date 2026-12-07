@@ -1,0 +1,14 @@
+# Replace api.example.invalid with a real DNS name pointing to your VPS.
+# Merge this site block into your existing Caddy configuration; do not overwrite
+# configurations for other services. Requires public TLS access on ports 80/443.
+api.example.invalid {
+    @api path /api/*
+    handle @api {
+        header Cache-Control "private, no-store"
+        header X-Content-Type-Options "nosniff"
+        reverse_proxy 127.0.0.1:8080
+    }
+    handle {
+        respond "Go2Gno API" 404
+    }
+}
