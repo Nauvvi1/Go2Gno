@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1
+# Match the Go toolchain used by the v0.14 release QA. Keep GOROOT at runtime:
+# go/types' standard importer requires the actual standard library/toolchain.
+FROM golang:1.27.4-bookworm AS build
+WORKDIR /src
+COPY go.mod ./
+COPY cmd/ cmd/
+COPY internal/ internal/
+RUN GOTOOLCHAIN=local CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /go2gno ./cmd/go2gno
+
+FROM node:24-bookworm-slim AS sandbox-sdk
+WORKDIR /sdk
+COPY deploy/sandbox/package.json ./
+RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund \
+    && node --input-type=module -e "import('@vercel/sandbox').then(m=>{if(typeof m.Sandbox?.create!=='function')process.exit(1)})"
+
+FROM node:24-bookworm-slim AS runtime
+WORKDIR /opt/go2gno
+COPY --from=build /go2gno /usr/local/bin/go2gno
+COPY --from=build /usr/local/go/ /usr/local/go/
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=sandbox-sdk /sdk/node_modules ./sandbox/node_modules
+COPY deploy/sandbox/run.mjs ./sandbox/run.mjs
+COPY deploy/start-vercel.sh ./start-vercel.sh
+ENV PATH="/usr/local/go/bin:${PATH}" GOROOT=/usr/local/go
+RUN mkdir -p /tmp/go2gno-home /tmp/go2gno-cache && chmod 1777 /tmp/go2gno-home /tmp/go2gno-cache && chmod 755 ./start-vercel.sh && node --version && go2gno version && go version
+ENV GOTOOLCHAIN=local GOWORK=off CGO_ENABLED=0 HOME=/tmp/go2gno-home GOCACHE=/tmp/go2gno-cache GO2GNO_SANDBOX_BRIDGE=/opt/go2gno/sandbox/run.mjs GO2GNO_WORKERS=1 PORT=8080
+USER 10001:10001
+EXPOSE 8080
+CMD ["/opt/go2gno/start-vercel.sh"]

@@ -1,0 +1,17 @@
+.DS_Store
+.git/
+.vercel/
+.env
+.env.*
+bin/
+qa-runs/
+examples/
+docs/audit*/
+*.zip
+*.tar.gz
+*.log
+**/__pycache__/
+**/*.pyc
+**/node_modules/
+**/.env
+**/.env.*

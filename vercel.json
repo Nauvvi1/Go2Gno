@@ -1,32 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "installCommand": "",
-  "buildCommand": "bash deploy/vercel-build.sh",
-  "outputDirectory": "internal/webapp/static",
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "https://api.example.invalid/api/:path*"
-    },
-    {
-      "source": "/static/:path*",
-      "destination": "/:path*"
-    }
-  ],
-  "headers": [
-    {
-      "source": "/api/:path*",
-      "headers": [
-        { "key": "Cache-Control", "value": "private, no-store" }
-      ]
-    },
-    {
-      "source": "/:path*",
-      "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
-      ]
-    }
-  ]
+  "framework": "container"
 }

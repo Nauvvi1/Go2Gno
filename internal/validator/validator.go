@@ -36,6 +36,9 @@ func New(mode string) *Runner {
 	return &Runner{Mode: mode, Image: Image, Slots: make(chan struct{}, 1), MaxPackages: 12, Timeout: 75 * time.Second, LogLimit: 131072}
 }
 func (r *Runner) Available() bool {
+	if r.Mode == "sandbox" {
+		return sandboxAvailable()
+	}
 	if r.Mode == "off" {
 		return false
 	}
@@ -82,6 +85,9 @@ func (r *Runner) Validate(ctx context.Context, result converter.Result) converte
 	}
 	if !r.Available() {
 		v.Output = "Gno validator unavailable. Install Docker and pull the official Gno image (see README). No Gno checks have been run."
+		if r.Mode == "sandbox" {
+			v.Output = "Vercel Sandbox is not configured. Configure the Gno image and project authentication. No Gno checks have been run."
+		}
 		return v
 	}
 	select {
@@ -153,6 +159,9 @@ func (r *Runner) Validate(ctx context.Context, result converter.Result) converte
 		return v
 	}
 	sort.Strings(dirs)
+	if r.Mode == "sandbox" {
+		return r.validateSandbox(ctx, dir, dirs)
+	}
 	budget := r.Timeout
 	if budget <= 0 {
 		budget = 75 * time.Second

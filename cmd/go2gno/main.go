@@ -59,18 +59,18 @@ func main() {
 	}
 }
 func usage() {
-	fmt.Println("Go2Gno 0.14.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-architecture auto|pure|realm] [-build-tags appengine,safe,noasm] [-validate] [-packages .,subdir] [-exclude-functions file_test.go:TestName] [-closed-world] [-prune-unused-generics] [-fetch-deps] [-save-source input.zip] [-revision commit] [-skip-tests] [-exclude-tests file_test.go] [-validator docker|local] [-validation-packages 64] [-validation-timeout 5m] <file|directory|zip|github-url>\n  go2gno version")
+	fmt.Println("Go2Gno 0.14.0\n  go2gno serve [-addr 127.0.0.1:8080] [-validator docker|sandbox|off] [-workers 1..4]\n  go2gno convert [-out migrated] [-module gno.land/p/demo/go2gno_migrated] [-architecture auto|pure|realm] [-build-tags appengine,safe,noasm] [-validate] [-packages .,subdir] [-exclude-functions file_test.go:TestName] [-closed-world] [-prune-unused-generics] [-fetch-deps] [-save-source input.zip] [-revision commit] [-skip-tests] [-exclude-tests file_test.go] [-validator docker|local] [-validation-packages 64] [-validation-timeout 5m] <file|directory|zip|github-url>\n  go2gno version")
 }
 func serve(args []string) error {
 	f := flag.NewFlagSet("serve", flag.ContinueOnError)
 	addr := f.String("addr", "127.0.0.1:8080", "listen address")
-	mode := f.String("validator", "docker", "docker or off")
+	mode := f.String("validator", "docker", "docker, sandbox or off")
 	workers := f.Int("workers", 2, "maximum concurrent API jobs (1-4)")
 	if e := f.Parse(args); e != nil {
 		return e
 	}
-	if *mode != "docker" && *mode != "off" {
-		return errors.New("server permits docker or off only; local validation is CLI-only")
+	if *mode != "docker" && *mode != "off" && *mode != "sandbox" {
+		return errors.New("server permits docker, sandbox or off only; local validation is CLI-only")
 	}
 	if *workers < 1 || *workers > 4 {
 		return fmt.Errorf("workers must be between 1 and 4")
