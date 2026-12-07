@@ -25,9 +25,12 @@ func (s *state) sliceArray(c *ast.CallExpr) bool {
 	}
 	var star *ast.StarExpr
 	if p, ok := dst.Underlying().(*types.Pointer); ok {
-		if _, ok := p.Elem().Underlying().(*types.Array); ok {
+		if a, ok := p.Elem().Underlying().(*types.Array); ok {
 			star = s.arrayCopies[c]
 			if star == nil {
+				if s.localArrayAlias(c, src, a) {
+					return true
+				}
 				s.diag(c, "error", "SLICE_ARRAY_POINTER", "Slice-to-array pointer conversion aliases the backing array; Gno does not support this conversion. Use a slice or explicitly copy an array value if aliasing is unnecessary.")
 				return true
 			}
@@ -40,6 +43,9 @@ func (s *state) sliceArray(c *ast.CallExpr) bool {
 		return false
 	}
 	if s.arrayNoEval[c] {
+		if s.constArrayLen(c, src, a) {
+			return true
+		}
 		s.diag(c, "error", "ARRAY_CONST_CONTEXT", "Array conversion in a potentially unevaluated expression requires explicit adaptation; a helper call could change evaluation and panic behavior.")
 		return true
 	}
@@ -164,6 +170,11 @@ func (s *state) fmtValueMode(t types.Type, depth int, plus bool) (string, bool) 
 	}
 	var body string
 	switch v := t.Underlying().(type) {
+	case *types.Interface:
+		if !s.executable || v.NumMethods() != 0 {
+			return "", false
+		}
+		return s.fmtDynamicValue(plus), true
 	case *types.Basic:
 		switch {
 		case v.Info()&types.IsString != 0:
@@ -327,6 +338,9 @@ func (s *state) fmtPlain(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.PkgName
 			parts = append(parts, `"<nil>"`)
 			prevString = false
 			continue
+		}
+		if _, iface := t.Underlying().(*types.Interface); iface && !newline && types.NewMethodSet(t).Len() == 0 {
+			return false
 		}
 		typ, ok := s.typeText(t)
 		if !ok {

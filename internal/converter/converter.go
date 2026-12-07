@@ -494,9 +494,9 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 	// A standalone Go executable is not an importable library. Its observed
 	// generic instances can therefore be specialized by default, while ordinary
 	// libraries keep the explicit closed-world opt-in and public API checks.
-	if !req.ClosedWorld && len(byKey) == 1 && len(dirs) == 1 && len(originalTests) == 0 {
+	if !req.ClosedWorld && len(originalTests) == 0 {
 		for _, g := range byKey {
-			if g.name == "main" && g.dir == "." && len(g.typeErr) == 0 && g.pkg != nil {
+			if g.name == "main" && g.dir == "." && len(g.typeErr) == 0 && g.pkg != nil && executablePackages(byKey) {
 				if fn, ok := g.pkg.Scope().Lookup("main").(*types.Func); ok {
 					sig := fn.Type().(*types.Signature)
 					if sig.Params().Len() == 0 && sig.Results().Len() == 0 && !sig.Variadic() {
@@ -508,7 +508,25 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		}
 	}
 	if req.executableScope {
-		r.note("go.mod", "warning", "EXECUTABLE_SCOPE", "Standalone Go main uses observed-type specialization; exported generic names and math/big type identity can change. Review entry points before deploying as a Gno library.")
+		r.note("go.mod", "warning", "EXECUTABLE_SCOPE", "Go executable project uses observed-type specialization; exported generic names and math/big type identity can change. Review entry points before deploying as a Gno library.")
+	}
+	if next, originals := prepareComplex(req, fs, byKey, sources); len(originals) > 0 {
+		out, e := ConvertContext(ctx, next)
+		if e != nil {
+			return out, e
+		}
+		if !addsGoTypeErrors(r.Diagnostics, out.Diagnostics) && out.Errors == 0 {
+			for n, src := range originals {
+				out.Files = append(out.Files, File{"_go2gno/complex-original/" + n, src})
+				out.note(n, "change", "COMPLEX_TYPED", "Lowered supported typed complex arithmetic to concrete real/imaginary pairs; dynamic type identity and unsupported operations are not emulated.")
+			}
+			sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Name < out.Files[j].Name })
+			out.Groups = nil
+			out.SourceErrors = 0
+			out.TestErrors = 0
+			out.summarize()
+			return out, nil
+		}
 	}
 	if next, originals := prepareDotImports(req, fs, byKey, sources); len(originals) > 0 && len(originalTests) == 0 {
 		out, e := ConvertContext(ctx, next)
@@ -832,7 +850,7 @@ func ConvertContext(ctx context.Context, req Request) (Result, error) {
 		}
 		g := fileGroup[name]
 		tf := fs.File(f.Pos())
-		st := state{r: &r, fs: fs, file: tf, src: sources[name], info: g.info, pkg: g.pkg, used: used[g], helpers: map[string]string{}, helperNames: map[string]string{}, removed: map[*types.PkgName]int{}, originalModule: originalModule, dir: g.dir, localImports: localImports}
+		st := state{r: &r, fs: fs, file: tf, src: sources[name], info: g.info, pkg: g.pkg, used: used[g], helpers: map[string]string{}, helperNames: map[string]string{}, removed: map[*types.PkgName]int{}, originalModule: originalModule, dir: g.dir, localImports: localImports, executable: req.executableScope}
 		for _, plan := range syncPlans[f] {
 			st.applySync(plan)
 		}
@@ -876,6 +894,8 @@ type edit struct {
 	text       string
 }
 type state struct {
+	executable           bool
+	astFile              *ast.File
 	r                    *Result
 	fs                   *token.FileSet
 	file                 *token.File
@@ -931,6 +951,12 @@ func (s *state) typeText(t types.Type) (string, bool) {
 		}
 		return v.Name(), true
 	case *types.Named:
+		if v.Obj().Pkg() != nil && v.Obj().Pkg().Path() == "reflect" && v.Obj().Name() == "Kind" {
+			return s.reflectKindType()
+		}
+		if name, ok := s.jsonNamedType(v); ok {
+			return name, true
+		}
 		o := v.Obj()
 		if o == types.Universe.Lookup("error") {
 			return "error", true
@@ -1050,7 +1076,7 @@ func (s *state) typeText(t types.Type) (string, bool) {
 	}
 }
 func (s *state) call(c *ast.CallExpr) bool {
-	if s.sliceArray(c) {
+	if s.reflectKindCall(c) || s.sliceArray(c) {
 		return true
 	}
 	if s.explicitLibrary(c) {
@@ -1081,11 +1107,19 @@ func (s *state) call(c *ast.CallExpr) bool {
 			return true
 		}
 		if p.Imported().Path() == "fmt" && !strings.HasSuffix(s.file.Name(), "_test.go") {
-			if !s.fmtPlain(c, fn, p) && !s.wrapError(c, fn, p) {
+			if !s.fmtPlain(c, fn, p) && !s.wrapError(c, fn, p) && !s.scanV13(c, fn, p) {
 				if fn.Sel.Name == "Sprintf" || fn.Sel.Name == "Errorf" || (fn.Sel.Name == "Printf" && s.discarded[c]) {
-					s.formatString(c, fn, p)
+					if !s.formatString(c, fn, p) {
+						s.formatExtra(c, fn, p)
+					}
+				} else {
+					s.formatExtra(c, fn, p)
 				}
 			}
+		} else if p.Imported().Path() == "encoding/xml" {
+			s.xmlMarshalCall(c, fn, p)
+		} else if p.Imported().Path() == "reflect" {
+			s.reflectEqualCall(c, fn, p)
 		} else if p.Imported().Path() == "encoding/json" {
 			if fn.Sel.Name != "Unmarshal" || !s.jsonString(c, fn, p) {
 				s.jsonStatic(c, fn, p)
@@ -1224,7 +1258,7 @@ func (s *state) clear(c *ast.CallExpr) {
 	s.diag(c, "change", "BUILTIN_CLEAR", "Replaced clear with a typed loop; operand evaluated once.")
 }
 func (s *state) library(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.PkgName) {
-	if s.libraryV07(c, fn, p) || s.libraryV06(c, fn, p) {
+	if s.iteratorAPI(c, fn, p) || s.libraryV07(c, fn, p) || s.libraryV06(c, fn, p) {
 		return
 	}
 	name := p.Imported().Path() + "." + fn.Sel.Name
@@ -1350,6 +1384,7 @@ func (s *state) library(c *ast.CallExpr, fn *ast.SelectorExpr, p *types.PkgName)
 var supported = map[string]bool{"bufio": true, "encoding": true, "encoding/base32": true, "bytes": true, "strings": true, "strconv": true, "fmt": true, "math": true, "math/bits": true, "math/rand": true, "sort": true, "unicode": true, "unicode/utf8": true, "unicode/utf16": true, "errors": true, "io": true, "encoding/csv": true, "hash/adler32": true, "path": true, "net/url": true, "regexp": true, "regexp/syntax": true, "encoding/hex": true, "encoding/base64": true, "encoding/binary": true, "hash": true, "crypto/sha256": true, "time": true, "testing": true, "html": true}
 
 func (s *state) run(f *ast.File) {
+	s.astFile = f
 	s.discarded = map[*ast.CallExpr]bool{}
 	s.arrayCopies = map[*ast.CallExpr]*ast.StarExpr{}
 	s.arrayNoEval = map[*ast.CallExpr]bool{}
@@ -1467,7 +1502,7 @@ func (s *state) run(f *ast.File) {
 			s.explicitShift(v)
 		case *ast.SelectorExpr:
 			if id, ok := v.X.(*ast.Ident); ok {
-				if pn, ok := s.info.Uses[id].(*types.PkgName); ok && (s.textCompat(v, pn) || s.ioutilCompat(v, pn)) {
+				if pn, ok := s.info.Uses[id].(*types.PkgName); ok && (s.textCompat(v, pn) || s.ioutilCompat(v, pn) || s.jsonNamedSelector(v, pn)) {
 					return false
 				}
 			}
@@ -1587,7 +1622,7 @@ func (s *state) run(f *ast.File) {
 			}
 			continue
 		}
-		if (ip == "encoding/json" || ip == "fmt" || ip == "io/ioutil") && s.fullyReplaced(f, ip) {
+		if (ip == "encoding/json" || ip == "fmt" || ip == "io/ioutil" || ip == "reflect" || ip == "encoding/xml") && s.fullyReplaced(f, ip) {
 			continue
 		}
 		if !supported[ip] {
@@ -1625,7 +1660,7 @@ func (s *state) output(f *ast.File) string {
 	removePaths := map[string]bool{}
 	for _, imp := range f.Imports {
 		ip, _ := strconv.Unquote(imp.Path.Value)
-		if ip == "encoding/json" || ip == "fmt" || ip == "sort" || ip == "encoding/binary" || ip == "errors" || ip == "strings" || ip == "bytes" || ip == "io/ioutil" {
+		if ip == "encoding/json" || ip == "fmt" || ip == "reflect" || ip == "encoding/xml" || ip == "sort" || ip == "encoding/binary" || ip == "errors" || ip == "strings" || ip == "bytes" || ip == "io/ioutil" {
 			if s.fullyReplaced(f, ip) {
 				removePaths[ip] = true
 			}

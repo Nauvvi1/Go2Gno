@@ -62,7 +62,7 @@ func HandlerWithWorkers(v *validator.Runner, workers int) http.Handler {
 	mux := http.NewServeMux()
 	gate := newAdmission(workers)
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
-		send(w, 200, map[string]any{"status": "ok", "version": "0.9.0", "maxFiles": converter.MaxFiles, "maxSourceBytes": converter.MaxBytes, "maxArchiveBytes": projectio.MaxArchive, "workers": cap(gate.running), "active": len(gate.running), "queued": max(0, len(gate.pending)-len(gate.running)), "validator": v.Available(), "validationMode": v.Mode})
+		send(w, 200, map[string]any{"status": "ok", "version": "0.13.0", "maxFiles": converter.MaxFiles, "maxSourceBytes": converter.MaxBytes, "maxArchiveBytes": projectio.MaxArchive, "workers": cap(gate.running), "active": len(gate.running), "queued": max(0, len(gate.pending)-len(gate.running)), "validator": v.Available(), "validationMode": v.Mode})
 	})
 	mux.HandleFunc("POST /api/convert", func(w http.ResponseWriter, r *http.Request) {
 		var q converter.Request

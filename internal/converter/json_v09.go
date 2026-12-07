@@ -34,6 +34,13 @@ func (s *state) jsonShape(t types.Type, stack map[types.Type]*jsonShape, budget 
 	*budget--
 	t = types.Unalias(t)
 	if named, ok := t.(*types.Named); ok && named.Obj().Pkg() != nil && (named.Obj().Pkg().Path() == "encoding/json" || named.Obj().Pkg().Path() == bigModule) {
+		if typ, ok := s.jsonNamedType(named); ok {
+			kind := "number"
+			if named.Obj().Name() == "RawMessage" {
+				kind = "customMarshal"
+			}
+			return &jsonShape{typ: typ, kind: kind}
+		}
 		return nil
 	}
 	if prev := stack[t]; prev != nil {
@@ -43,7 +50,19 @@ func (s *state) jsonShape(t types.Type, stack map[types.Type]*jsonShape, budget 
 		ms := types.NewMethodSet(x)
 		for i := 0; i < ms.Len(); i++ {
 			switch ms.At(i).Obj().Name() {
-			case "MarshalJSON", "UnmarshalJSON", "MarshalText", "UnmarshalText":
+			case "MarshalJSON":
+				// Executable-scope values can call their explicit MarshalJSON.
+				// Never guess behavior of pointer-only or text marshalers.
+				if s.executable && types.NewMethodSet(t).Lookup(nil, "MarshalJSON") != nil {
+					sel := types.NewMethodSet(t).Lookup(nil, "MarshalJSON")
+					if sig, ok := sel.Obj().Type().(*types.Signature); ok && sig.Params().Len() == 0 && sig.Results().Len() == 2 && types.Identical(sig.Results().At(0).Type(), types.NewSlice(types.Typ[types.Byte])) && types.Identical(sig.Results().At(1).Type(), types.Universe.Lookup("error").Type()) {
+						if txt, ok := s.typeText(t); ok {
+							return &jsonShape{typ: txt, kind: "customMarshal"}
+						}
+					}
+				}
+				return nil
+			case "UnmarshalJSON", "MarshalText", "UnmarshalText":
 				return nil
 			}
 		}
@@ -119,7 +138,31 @@ func (s *state) jsonShape(t types.Type, stack map[types.Type]*jsonShape, budget 
 		for i := 0; i < x.NumFields(); i++ {
 			f := x.Field(i)
 			if f.Embedded() {
-				return nil
+				if !s.executable || !f.Exported() {
+					return nil
+				}
+				tag := reflect.StructTag(x.Tag(i)).Get("json")
+				if tag == "-" {
+					continue
+				}
+				if tag == "" {
+					if _, ok := f.Type().Underlying().(*types.Struct); !ok {
+						return nil
+					}
+					sub := s.jsonShape(f.Type(), stack, budget)
+					if sub == nil || sub.kind != "struct" {
+						return nil
+					}
+					for _, field := range sub.fields {
+						if seen[field.tag] {
+							return nil
+						}
+						seen[field.tag] = true
+						field.name = f.Name() + "." + field.name
+						n.fields = append(n.fields, field)
+					}
+					continue
+				}
 			}
 			if !f.Exported() {
 				continue
@@ -262,6 +305,14 @@ func (s *state) jsonEncoder(n *jsonShape, p string) string {
 		child = s.jsonEncoder(n.elem, p)
 	}
 	switch n.kind {
+	case "number":
+		fmt.Fprintf(&b, "raw:=string(v);if raw==\"\"{raw=\"0\"};j,e:=%sParse([]byte(raw));if e!=nil||j.kind!='#'||j.text!=raw{return nil,%sBad()};return []byte(raw),nil", p, p)
+	case "customMarshal":
+		h := s.jsonCompactCustom(p)
+		if strings.HasPrefix(n.typ, "*") {
+			b.WriteString(`if v==nil{return []byte("null"),nil};`)
+		}
+		fmt.Fprintf(&b, "raw,e:=v.MarshalJSON();if e!=nil{return nil,e};return %s(raw)", h)
 	case "bool":
 		b.WriteString(`if v{return []byte("true"),nil};return []byte("false"),nil`)
 	case "string":
@@ -338,9 +389,11 @@ func (s *state) jsonDecoder(n *jsonShape, p string) string {
 	case "int", "uint", "float":
 		method := map[string]string{"int": "ParseInt", "uint": "ParseUint", "float": "ParseFloat"}[n.kind]
 		fmt.Fprintf(&b, "if j.kind=='n'{return nil};if j.kind!='#'{return %sBad()};v,e:=%s%s(j.text,%d);if e!=nil{return e};*dst=(%s)(v);return nil", p, p, method, n.bits, n.typ)
+	case "number":
+		fmt.Fprintf(&b, "if j.kind=='n'{return nil};if j.kind!='#'&&j.kind!='s'{return %sBad()};raw:=j.text;v,e:=%sParse([]byte(raw));if e!=nil||v.kind!='#'||v.text!=raw{return %sBad()};*dst=(%s)(raw);return nil", p, p, p, n.typ)
 	case "dynamic":
 		h := s.jsonDynamicDecoder(p)
-		fmt.Fprintf(&b, "if *dst!=nil{switch (*dst).(type){case bool,string,float64,float32,int,int8,int16,int32,int64,uint,uint8,uint16,uint32,uint64,[]interface{},map[string]interface{}:default:return %sBad()}};v,e:=%s(j,depth);if e==nil{*dst=v};return e", p, h)
+		b.WriteString(s.jsonDynamicExisting(n, p, h))
 	case "ptr":
 		fmt.Fprintf(&b, "if j.kind=='n'{*dst=nil;return nil};if *dst==nil{*dst=(%s)(new(%s))};return %s(j,(*%s)(*dst),depth+1)", n.typ, n.elem.typ, child, n.elem.typ)
 	case "slice", "array":
@@ -411,6 +464,9 @@ func (s *state) jsonFieldDecoder(f jsonField, p string) string {
 
 func (s *state) jsonStatic(c *ast.CallExpr, fn *ast.SelectorExpr, pn *types.PkgName) bool {
 	mode := fn.Sel.Name
+	if s.jsonStream(c, fn, pn) || s.jsonIndent(c, fn, pn) {
+		return true
+	}
 	if mode == "Valid" && len(c.Args) == 1 {
 		p, ok := s.jsonRuntime()
 		if !ok {
@@ -437,7 +493,7 @@ func (s *state) jsonStatic(c *ast.CallExpr, fn *ast.SelectorExpr, pn *types.PkgN
 	}
 	budget := 128
 	n := s.jsonShape(t, map[types.Type]*jsonShape{}, &budget)
-	if n == nil || (n.kind == "dynamic" && mode == "Marshal") {
+	if n == nil || (n.kind == "dynamic" && mode == "Marshal" && !s.executable) || (mode == "Unmarshal" && !jsonDecodable(n, map[*jsonShape]bool{})) {
 		return false
 	}
 	p, ok := s.jsonRuntime()

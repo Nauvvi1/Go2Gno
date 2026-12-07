@@ -1,0 +1,5402 @@
+[
+  {
+    "id": "api-fmt_Append",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 any\n_ = fmt.Append(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Append"
+  },
+  {
+    "id": "api-ptr_strings_Builder_Cap",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar receiver *strings.Builder\n_ = receiver.Cap()\n}\nfunc main(){}\n"
+    },
+    "api": "*strings.Builder.Cap"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_Available",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\n_ = receiver.Available()\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.Available"
+  },
+  {
+    "id": "api-strconv_AppendBool",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 bool\n_ = strconv.AppendBool(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.AppendBool"
+  },
+  {
+    "id": "api-math_Abs",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Abs(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Abs"
+  },
+  {
+    "id": "api-math_bits_Add",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint\nvar arg1 uint\nvar arg2 uint\n_,_ = bits.Add(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Add"
+  },
+  {
+    "id": "api-ptr_math_big_Accuracy_String",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Accuracy\n_ = receiver.String()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Accuracy.String"
+  },
+  {
+    "id": "api-errors_As",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nerrors \"errors\"\n)\nfunc probe(){\nvar arg0 error\nvar arg1 any\n_ = errors.As(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "errors.As"
+  },
+  {
+    "id": "api-io_Copy",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 io.Reader\n_,_ = io.Copy(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "io.Copy"
+  },
+  {
+    "id": "api-bufio_NewReadWriter",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar arg0 *bufio.Reader\nvar arg1 *bufio.Writer\n_ = bufio.NewReadWriter(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "bufio.NewReadWriter"
+  },
+  {
+    "id": "api-sort_Find",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar arg0 int\nvar arg1 func(int) int\n_,_ = sort.Find(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "sort.Find"
+  },
+  {
+    "id": "api-regexp_Compile",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = regexp.Compile(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "regexp.Compile"
+  },
+  {
+    "id": "api-unicode_In",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\nvar arg1 *unicode.RangeTable\n_ = unicode.In(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.In"
+  },
+  {
+    "id": "api-unicode_utf8_AppendRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 rune\n_ = utf8.AppendRune(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.AppendRune"
+  },
+  {
+    "id": "api-unicode_utf16_AppendRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf16 \"unicode/utf16\"\n)\nfunc probe(){\nvar arg0 []uint16\nvar arg1 rune\n_ = utf16.AppendRune(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf16.AppendRune"
+  },
+  {
+    "id": "api-encoding_json_Compact",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\njson \"encoding/json\"\n)\nfunc probe(){\nvar arg0 *bytes.Buffer\nvar arg1 []byte\n_ = json.Compact(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/json.Compact"
+  },
+  {
+    "id": "api-encoding_binary_Append",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 binary.ByteOrder\nvar arg2 any\n_,_ = binary.Append(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.Append"
+  },
+  {
+    "id": "api-encoding_hex_AppendDecode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 []byte\n_,_ = hex.AppendDecode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/hex.AppendDecode"
+  },
+  {
+    "id": "api-ptr_encoding_base64_CorruptInputError_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\n)\nfunc probe(){\nvar receiver *base64.CorruptInputError\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base64.CorruptInputError.Error"
+  },
+  {
+    "id": "api-ptr_encoding_base32_CorruptInputError_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\n)\nfunc probe(){\nvar receiver *base32.CorruptInputError\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base32.CorruptInputError.Error"
+  },
+  {
+    "id": "api-encoding_csv_NewReader",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncsv \"encoding/csv\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\n_ = csv.NewReader(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/csv.NewReader"
+  },
+  {
+    "id": "api-ptr_encoding_ascii85_CorruptInputError_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nascii85 \"encoding/ascii85\"\n)\nfunc probe(){\nvar receiver *ascii85.CorruptInputError\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/ascii85.CorruptInputError.Error"
+  },
+  {
+    "id": "api-encoding_pem_Decode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\npem \"encoding/pem\"\n)\nfunc probe(){\nvar arg0 []byte\n_,_ = pem.Decode(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/pem.Decode"
+  },
+  {
+    "id": "api-ptr_encoding_xml_CharData_Copy",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.CharData\n_ = receiver.Copy()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.CharData.Copy"
+  },
+  {
+    "id": "api-crypto_sha256_New",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsha256 \"crypto/sha256\"\n)\nfunc probe(){\n\n_ = sha256.New()\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/sha256.New"
+  },
+  {
+    "id": "api-crypto_sha512_New",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsha512 \"crypto/sha512\"\n)\nfunc probe(){\n\n_ = sha512.New()\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/sha512.New"
+  },
+  {
+    "id": "api-crypto_hmac_Equal",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhmac \"crypto/hmac\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 []byte\n_ = hmac.Equal(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/hmac.Equal"
+  },
+  {
+    "id": "api-hash_crc32_Checksum",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncrc32 \"hash/crc32\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 *crc32.Table\n_ = crc32.Checksum(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "hash/crc32.Checksum"
+  },
+  {
+    "id": "api-hash_crc64_Checksum",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncrc64 \"hash/crc64\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 *crc64.Table\n_ = crc64.Checksum(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "hash/crc64.Checksum"
+  },
+  {
+    "id": "api-hash_fnv_New128",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfnv \"hash/fnv\"\n)\nfunc probe(){\n\n_ = fnv.New128()\n}\nfunc main(){}\n"
+    },
+    "api": "hash/fnv.New128"
+  },
+  {
+    "id": "api-container_heap_Fix",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nheap \"container/heap\"\n)\nfunc probe(){\nvar arg0 heap.Interface\nvar arg1 int\nheap.Fix(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "container/heap.Fix"
+  },
+  {
+    "id": "api-ptr_container_list_Element_Next",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.Element\n_ = receiver.Next()\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.Element.Next"
+  },
+  {
+    "id": "api-container_ring_New",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nring \"container/ring\"\n)\nfunc probe(){\nvar arg0 int\n_ = ring.New(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "container/ring.New"
+  },
+  {
+    "id": "api-time_After",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar arg0 time.Duration\n_ = time.After(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "time.After"
+  },
+  {
+    "id": "api-path_Base",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\npath \"path\"\n)\nfunc probe(){\nvar arg0 string\n_ = path.Base(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "path.Base"
+  },
+  {
+    "id": "api-ptr_net_url_Error_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.Error\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.Error.Error"
+  },
+  {
+    "id": "api-math_rand_ExpFloat64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\n\n_ = rand.ExpFloat64()\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.ExpFloat64"
+  },
+  {
+    "id": "api-reflect_Append",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 reflect.Value\nvar arg1 reflect.Value\n_ = reflect.Append(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.Append"
+  },
+  {
+    "id": "api-compress_gzip_NewReader",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ngzip \"compress/gzip\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\n_,_ = gzip.NewReader(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "compress/gzip.NewReader"
+  },
+  {
+    "id": "api-compress_zlib_NewReader",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nzlib \"compress/zlib\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\n_,_ = zlib.NewReader(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "compress/zlib.NewReader"
+  },
+  {
+    "id": "api-ptr_text_template_ExecError_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar receiver *template.ExecError\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*text/template.ExecError.Error"
+  },
+  {
+    "id": "api-fmt_Appendf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 string\nvar arg2 any\n_ = fmt.Appendf(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Appendf"
+  },
+  {
+    "id": "api-ptr_strings_Builder_Grow",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar receiver *strings.Builder\nvar arg0 int\nreceiver.Grow(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*strings.Builder.Grow"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_AvailableBuffer",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\n_ = receiver.AvailableBuffer()\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.AvailableBuffer"
+  },
+  {
+    "id": "api-strconv_AppendFloat",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 float64\nvar arg2 byte\nvar arg3 int\nvar arg4 int\n_ = strconv.AppendFloat(arg0,arg1,arg2,arg3,arg4)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.AppendFloat"
+  },
+  {
+    "id": "api-math_Acos",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Acos(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Acos"
+  },
+  {
+    "id": "api-math_bits_Add32",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint32\nvar arg1 uint32\nvar arg2 uint32\n_,_ = bits.Add32(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Add32"
+  },
+  {
+    "id": "api-ptr_math_big_ErrNaN_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.ErrNaN\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.ErrNaN.Error"
+  },
+  {
+    "id": "api-errors_Is",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nerrors \"errors\"\n)\nfunc probe(){\nvar arg0 error\nvar arg1 error\n_ = errors.Is(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "errors.Is"
+  },
+  {
+    "id": "api-io_CopyBuffer",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 io.Reader\nvar arg2 []byte\n_,_ = io.CopyBuffer(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "io.CopyBuffer"
+  },
+  {
+    "id": "api-bufio_NewReader",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\n_ = bufio.NewReader(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "bufio.NewReader"
+  },
+  {
+    "id": "api-ptr_sort_Float64Slice_Len",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar receiver *sort.Float64Slice\n_ = receiver.Len()\n}\nfunc main(){}\n"
+    },
+    "api": "*sort.Float64Slice.Len"
+  },
+  {
+    "id": "api-regexp_CompilePOSIX",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = regexp.CompilePOSIX(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "regexp.CompilePOSIX"
+  },
+  {
+    "id": "api-unicode_Is",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 *unicode.RangeTable\nvar arg1 rune\n_ = unicode.Is(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.Is"
+  },
+  {
+    "id": "api-unicode_utf8_DecodeLastRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 []byte\n_,_ = utf8.DecodeLastRune(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.DecodeLastRune"
+  },
+  {
+    "id": "api-unicode_utf16_Decode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf16 \"unicode/utf16\"\n)\nfunc probe(){\nvar arg0 []uint16\n_ = utf16.Decode(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf16.Decode"
+  },
+  {
+    "id": "api-ptr_encoding_json_Decoder_Buffered",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.Decoder\n_ = receiver.Buffered()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.Decoder.Buffered"
+  },
+  {
+    "id": "api-encoding_binary_AppendUvarint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 uint64\n_ = binary.AppendUvarint(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.AppendUvarint"
+  },
+  {
+    "id": "api-encoding_hex_AppendEncode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 []byte\n_ = hex.AppendEncode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/hex.AppendEncode"
+  },
+  {
+    "id": "api-ptr_encoding_base64_Encoding_AppendDecode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\n)\nfunc probe(){\nvar receiver *base64.Encoding\nvar arg0 []byte\nvar arg1 []byte\n_,_ = receiver.AppendDecode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base64.Encoding.AppendDecode"
+  },
+  {
+    "id": "api-ptr_encoding_base32_Encoding_AppendDecode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\n)\nfunc probe(){\nvar receiver *base32.Encoding\nvar arg0 []byte\nvar arg1 []byte\n_,_ = receiver.AppendDecode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base32.Encoding.AppendDecode"
+  },
+  {
+    "id": "api-encoding_csv_NewWriter",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncsv \"encoding/csv\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\n_ = csv.NewWriter(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/csv.NewWriter"
+  },
+  {
+    "id": "api-encoding_ascii85_Decode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nascii85 \"encoding/ascii85\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 []byte\nvar arg2 bool\n_,_,_ = ascii85.Decode(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/ascii85.Decode"
+  },
+  {
+    "id": "api-encoding_pem_Encode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\npem \"encoding/pem\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 *pem.Block\n_ = pem.Encode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/pem.Encode"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Comment_Copy",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Comment\n_ = receiver.Copy()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Comment.Copy"
+  },
+  {
+    "id": "api-crypto_sha256_New224",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsha256 \"crypto/sha256\"\n)\nfunc probe(){\n\n_ = sha256.New224()\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/sha256.New224"
+  },
+  {
+    "id": "api-crypto_sha512_New384",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsha512 \"crypto/sha512\"\n)\nfunc probe(){\n\n_ = sha512.New384()\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/sha512.New384"
+  },
+  {
+    "id": "api-crypto_hmac_New",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhmac \"crypto/hmac\"\nhash \"hash\"\n)\nfunc probe(){\nvar arg0 func() hash.Hash\nvar arg1 []byte\n_ = hmac.New(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/hmac.New"
+  },
+  {
+    "id": "api-hash_crc32_ChecksumIEEE",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncrc32 \"hash/crc32\"\n)\nfunc probe(){\nvar arg0 []byte\n_ = crc32.ChecksumIEEE(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "hash/crc32.ChecksumIEEE"
+  },
+  {
+    "id": "api-hash_crc64_MakeTable",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncrc64 \"hash/crc64\"\n)\nfunc probe(){\nvar arg0 uint64\n_ = crc64.MakeTable(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "hash/crc64.MakeTable"
+  },
+  {
+    "id": "api-hash_fnv_New128a",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfnv \"hash/fnv\"\n)\nfunc probe(){\n\n_ = fnv.New128a()\n}\nfunc main(){}\n"
+    },
+    "api": "hash/fnv.New128a"
+  },
+  {
+    "id": "api-container_heap_Init",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nheap \"container/heap\"\n)\nfunc probe(){\nvar arg0 heap.Interface\nheap.Init(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "container/heap.Init"
+  },
+  {
+    "id": "api-ptr_container_list_Element_Prev",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.Element\n_ = receiver.Prev()\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.Element.Prev"
+  },
+  {
+    "id": "api-ptr_container_ring_Ring_Do",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nring \"container/ring\"\n)\nfunc probe(){\nvar receiver *ring.Ring\nvar arg0 func(any)\nreceiver.Do(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/ring.Ring.Do"
+  },
+  {
+    "id": "api-time_AfterFunc",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar arg0 time.Duration\nvar arg1 func()\n_ = time.AfterFunc(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "time.AfterFunc"
+  },
+  {
+    "id": "api-path_Clean",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\npath \"path\"\n)\nfunc probe(){\nvar arg0 string\n_ = path.Clean(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "path.Clean"
+  },
+  {
+    "id": "api-ptr_net_url_Error_Temporary",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.Error\n_ = receiver.Temporary()\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.Error.Temporary"
+  },
+  {
+    "id": "api-math_rand_Float32",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\n\n_ = rand.Float32()\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.Float32"
+  },
+  {
+    "id": "api-reflect_AppendSlice",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 reflect.Value\nvar arg1 reflect.Value\n_ = reflect.AppendSlice(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.AppendSlice"
+  },
+  {
+    "id": "api-compress_gzip_NewWriter",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ngzip \"compress/gzip\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\n_ = gzip.NewWriter(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "compress/gzip.NewWriter"
+  },
+  {
+    "id": "api-compress_zlib_NewReaderDict",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nzlib \"compress/zlib\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\nvar arg1 []byte\n_,_ = zlib.NewReaderDict(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "compress/zlib.NewReaderDict"
+  },
+  {
+    "id": "api-ptr_text_template_ExecError_Unwrap",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar receiver *template.ExecError\n_ = receiver.Unwrap()\n}\nfunc main(){}\n"
+    },
+    "api": "*text/template.ExecError.Unwrap"
+  },
+  {
+    "id": "api-fmt_Appendln",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 any\n_ = fmt.Appendln(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Appendln"
+  },
+  {
+    "id": "api-ptr_strings_Builder_Len",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar receiver *strings.Builder\n_ = receiver.Len()\n}\nfunc main(){}\n"
+    },
+    "api": "*strings.Builder.Len"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_Bytes",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\n_ = receiver.Bytes()\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.Bytes"
+  },
+  {
+    "id": "api-strconv_AppendInt",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 int64\nvar arg2 int\n_ = strconv.AppendInt(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.AppendInt"
+  },
+  {
+    "id": "api-math_Acosh",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Acosh(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Acosh"
+  },
+  {
+    "id": "api-math_bits_Add64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint64\nvar arg1 uint64\nvar arg2 uint64\n_,_ = bits.Add64(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Add64"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Abs",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\nvar arg0 *big.Float\n_ = receiver.Abs(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Abs"
+  },
+  {
+    "id": "api-errors_Join",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nerrors \"errors\"\n)\nfunc probe(){\nvar arg0 error\n_ = errors.Join(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "errors.Join"
+  },
+  {
+    "id": "api-io_CopyN",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 io.Reader\nvar arg2 int64\n_,_ = io.CopyN(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "io.CopyN"
+  },
+  {
+    "id": "api-bufio_NewReaderSize",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\nvar arg1 int\n_ = bufio.NewReaderSize(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "bufio.NewReaderSize"
+  },
+  {
+    "id": "api-ptr_sort_Float64Slice_Less",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar receiver *sort.Float64Slice\nvar arg0 int\nvar arg1 int\n_ = receiver.Less(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*sort.Float64Slice.Less"
+  },
+  {
+    "id": "api-regexp_Match",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 []byte\n_,_ = regexp.Match(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "regexp.Match"
+  },
+  {
+    "id": "api-unicode_IsControl",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsControl(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsControl"
+  },
+  {
+    "id": "api-unicode_utf8_DecodeLastRuneInString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = utf8.DecodeLastRuneInString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.DecodeLastRuneInString"
+  },
+  {
+    "id": "api-unicode_utf16_DecodeRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf16 \"unicode/utf16\"\n)\nfunc probe(){\nvar arg0 rune\nvar arg1 rune\n_ = utf16.DecodeRune(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf16.DecodeRune"
+  },
+  {
+    "id": "api-ptr_encoding_json_Decoder_Decode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.Decoder\nvar arg0 any\n_ = receiver.Decode(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.Decoder.Decode"
+  },
+  {
+    "id": "api-encoding_binary_AppendVarint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 int64\n_ = binary.AppendVarint(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.AppendVarint"
+  },
+  {
+    "id": "api-encoding_hex_Decode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 []byte\n_,_ = hex.Decode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/hex.Decode"
+  },
+  {
+    "id": "api-ptr_encoding_base64_Encoding_AppendEncode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\n)\nfunc probe(){\nvar receiver *base64.Encoding\nvar arg0 []byte\nvar arg1 []byte\n_ = receiver.AppendEncode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base64.Encoding.AppendEncode"
+  },
+  {
+    "id": "api-ptr_encoding_base32_Encoding_AppendEncode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\n)\nfunc probe(){\nvar receiver *base32.Encoding\nvar arg0 []byte\nvar arg1 []byte\n_ = receiver.AppendEncode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base32.Encoding.AppendEncode"
+  },
+  {
+    "id": "api-ptr_encoding_csv_ParseError_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncsv \"encoding/csv\"\n)\nfunc probe(){\nvar receiver *csv.ParseError\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/csv.ParseError.Error"
+  },
+  {
+    "id": "api-encoding_ascii85_Encode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nascii85 \"encoding/ascii85\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 []byte\n_ = ascii85.Encode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/ascii85.Encode"
+  },
+  {
+    "id": "api-encoding_pem_EncodeToMemory",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\npem \"encoding/pem\"\n)\nfunc probe(){\nvar arg0 *pem.Block\n_ = pem.EncodeToMemory(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/pem.EncodeToMemory"
+  },
+  {
+    "id": "api-encoding_xml_CopyToken",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar arg0 xml.Token\n_ = xml.CopyToken(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/xml.CopyToken"
+  },
+  {
+    "id": "api-crypto_sha256_Sum224",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsha256 \"crypto/sha256\"\n)\nfunc probe(){\nvar arg0 []byte\n_ = sha256.Sum224(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/sha256.Sum224"
+  },
+  {
+    "id": "api-crypto_sha512_New512_224",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsha512 \"crypto/sha512\"\n)\nfunc probe(){\n\n_ = sha512.New512_224()\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/sha512.New512_224"
+  },
+  {
+    "id": "api-hash_crc32_MakeTable",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncrc32 \"hash/crc32\"\n)\nfunc probe(){\nvar arg0 uint32\n_ = crc32.MakeTable(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "hash/crc32.MakeTable"
+  },
+  {
+    "id": "api-hash_crc64_New",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncrc64 \"hash/crc64\"\n)\nfunc probe(){\nvar arg0 *crc64.Table\n_ = crc64.New(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "hash/crc64.New"
+  },
+  {
+    "id": "api-hash_fnv_New32",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfnv \"hash/fnv\"\n)\nfunc probe(){\n\n_ = fnv.New32()\n}\nfunc main(){}\n"
+    },
+    "api": "hash/fnv.New32"
+  },
+  {
+    "id": "api-container_heap_Pop",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nheap \"container/heap\"\n)\nfunc probe(){\nvar arg0 heap.Interface\n_ = heap.Pop(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "container/heap.Pop"
+  },
+  {
+    "id": "api-ptr_container_list_List_Back",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\n_ = receiver.Back()\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.Back"
+  },
+  {
+    "id": "api-ptr_container_ring_Ring_Len",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nring \"container/ring\"\n)\nfunc probe(){\nvar receiver *ring.Ring\n_ = receiver.Len()\n}\nfunc main(){}\n"
+    },
+    "api": "*container/ring.Ring.Len"
+  },
+  {
+    "id": "api-time_Date",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar arg0 int\nvar arg1 time.Month\nvar arg2 int\nvar arg3 int\nvar arg4 int\nvar arg5 int\nvar arg6 int\nvar arg7 *time.Location\n_ = time.Date(arg0,arg1,arg2,arg3,arg4,arg5,arg6,arg7)\n}\nfunc main(){}\n"
+    },
+    "api": "time.Date"
+  },
+  {
+    "id": "api-path_Dir",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\npath \"path\"\n)\nfunc probe(){\nvar arg0 string\n_ = path.Dir(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "path.Dir"
+  },
+  {
+    "id": "api-ptr_net_url_Error_Timeout",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.Error\n_ = receiver.Timeout()\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.Error.Timeout"
+  },
+  {
+    "id": "api-math_rand_Float64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\n\n_ = rand.Float64()\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.Float64"
+  },
+  {
+    "id": "api-reflect_ArrayOf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 int\nvar arg1 reflect.Type\n_ = reflect.ArrayOf(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.ArrayOf"
+  },
+  {
+    "id": "api-compress_gzip_NewWriterLevel",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ngzip \"compress/gzip\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 int\n_,_ = gzip.NewWriterLevel(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "compress/gzip.NewWriterLevel"
+  },
+  {
+    "id": "api-compress_zlib_NewWriter",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nzlib \"compress/zlib\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\n_ = zlib.NewWriter(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "compress/zlib.NewWriter"
+  },
+  {
+    "id": "api-text_template_HTMLEscape",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\ntemplate \"text/template\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 []byte\ntemplate.HTMLEscape(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "text/template.HTMLEscape"
+  },
+  {
+    "id": "api-fmt_Errorf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 any\n_ = fmt.Errorf(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Errorf"
+  },
+  {
+    "id": "api-ptr_strings_Builder_Reset",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar receiver *strings.Builder\nreceiver.Reset()\n}\nfunc main(){}\n"
+    },
+    "api": "*strings.Builder.Reset"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_Cap",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\n_ = receiver.Cap()\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.Cap"
+  },
+  {
+    "id": "api-strconv_AppendQuote",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 string\n_ = strconv.AppendQuote(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.AppendQuote"
+  },
+  {
+    "id": "api-math_Asin",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Asin(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Asin"
+  },
+  {
+    "id": "api-math_bits_Div",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint\nvar arg1 uint\nvar arg2 uint\n_,_ = bits.Div(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Div"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Acc",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\n_ = receiver.Acc()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Acc"
+  },
+  {
+    "id": "api-errors_New",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nerrors \"errors\"\n)\nfunc probe(){\nvar arg0 string\n_ = errors.New(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "errors.New"
+  },
+  {
+    "id": "api-io_LimitReader",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\nvar arg1 int64\n_ = io.LimitReader(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "io.LimitReader"
+  },
+  {
+    "id": "api-bufio_NewScanner",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\n_ = bufio.NewScanner(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "bufio.NewScanner"
+  },
+  {
+    "id": "api-ptr_sort_Float64Slice_Search",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar receiver *sort.Float64Slice\nvar arg0 float64\n_ = receiver.Search(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*sort.Float64Slice.Search"
+  },
+  {
+    "id": "api-regexp_MatchReader",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\nregexp \"regexp\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 io.RuneReader\n_,_ = regexp.MatchReader(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "regexp.MatchReader"
+  },
+  {
+    "id": "api-unicode_IsDigit",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsDigit(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsDigit"
+  },
+  {
+    "id": "api-unicode_utf8_DecodeRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 []byte\n_,_ = utf8.DecodeRune(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.DecodeRune"
+  },
+  {
+    "id": "api-unicode_utf16_Encode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf16 \"unicode/utf16\"\n)\nfunc probe(){\nvar arg0 []rune\n_ = utf16.Encode(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf16.Encode"
+  },
+  {
+    "id": "api-ptr_encoding_json_Decoder_DisallowUnknownFields",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.Decoder\nreceiver.DisallowUnknownFields()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.Decoder.DisallowUnknownFields"
+  },
+  {
+    "id": "api-encoding_binary_Decode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 binary.ByteOrder\nvar arg2 any\n_,_ = binary.Decode(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.Decode"
+  },
+  {
+    "id": "api-encoding_hex_DecodeString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = hex.DecodeString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/hex.DecodeString"
+  },
+  {
+    "id": "api-ptr_encoding_base64_Encoding_Decode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\n)\nfunc probe(){\nvar receiver *base64.Encoding\nvar arg0 []byte\nvar arg1 []byte\n_,_ = receiver.Decode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base64.Encoding.Decode"
+  },
+  {
+    "id": "api-ptr_encoding_base32_Encoding_Decode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\n)\nfunc probe(){\nvar receiver *base32.Encoding\nvar arg0 []byte\nvar arg1 []byte\n_,_ = receiver.Decode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base32.Encoding.Decode"
+  },
+  {
+    "id": "api-ptr_encoding_csv_ParseError_Unwrap",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncsv \"encoding/csv\"\n)\nfunc probe(){\nvar receiver *csv.ParseError\n_ = receiver.Unwrap()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/csv.ParseError.Unwrap"
+  },
+  {
+    "id": "api-encoding_ascii85_MaxEncodedLen",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nascii85 \"encoding/ascii85\"\n)\nfunc probe(){\nvar arg0 int\n_ = ascii85.MaxEncodedLen(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/ascii85.MaxEncodedLen"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Decoder_Decode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Decoder\nvar arg0 any\n_ = receiver.Decode(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Decoder.Decode"
+  },
+  {
+    "id": "api-crypto_sha256_Sum256",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsha256 \"crypto/sha256\"\n)\nfunc probe(){\nvar arg0 []byte\n_ = sha256.Sum256(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/sha256.Sum256"
+  },
+  {
+    "id": "api-crypto_sha512_New512_256",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsha512 \"crypto/sha512\"\n)\nfunc probe(){\n\n_ = sha512.New512_256()\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/sha512.New512_256"
+  },
+  {
+    "id": "api-hash_crc32_New",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncrc32 \"hash/crc32\"\n)\nfunc probe(){\nvar arg0 *crc32.Table\n_ = crc32.New(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "hash/crc32.New"
+  },
+  {
+    "id": "api-hash_crc64_Update",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncrc64 \"hash/crc64\"\n)\nfunc probe(){\nvar arg0 uint64\nvar arg1 *crc64.Table\nvar arg2 []byte\n_ = crc64.Update(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "hash/crc64.Update"
+  },
+  {
+    "id": "api-hash_fnv_New32a",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfnv \"hash/fnv\"\n)\nfunc probe(){\n\n_ = fnv.New32a()\n}\nfunc main(){}\n"
+    },
+    "api": "hash/fnv.New32a"
+  },
+  {
+    "id": "api-container_heap_Push",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nheap \"container/heap\"\n)\nfunc probe(){\nvar arg0 heap.Interface\nvar arg1 any\nheap.Push(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "container/heap.Push"
+  },
+  {
+    "id": "api-ptr_container_list_List_Front",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\n_ = receiver.Front()\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.Front"
+  },
+  {
+    "id": "api-ptr_container_ring_Ring_Link",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nring \"container/ring\"\n)\nfunc probe(){\nvar receiver *ring.Ring\nvar arg0 *ring.Ring\n_ = receiver.Link(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/ring.Ring.Link"
+  },
+  {
+    "id": "api-ptr_time_Duration_Abs",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar receiver *time.Duration\n_ = receiver.Abs()\n}\nfunc main(){}\n"
+    },
+    "api": "*time.Duration.Abs"
+  },
+  {
+    "id": "api-path_Ext",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\npath \"path\"\n)\nfunc probe(){\nvar arg0 string\n_ = path.Ext(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "path.Ext"
+  },
+  {
+    "id": "api-ptr_net_url_Error_Unwrap",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.Error\n_ = receiver.Unwrap()\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.Error.Unwrap"
+  },
+  {
+    "id": "api-math_rand_Int",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\n\n_ = rand.Int()\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.Int"
+  },
+  {
+    "id": "api-ptr_reflect_ChanDir_String",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar receiver *reflect.ChanDir\n_ = receiver.String()\n}\nfunc main(){}\n"
+    },
+    "api": "*reflect.ChanDir.String"
+  },
+  {
+    "id": "api-ptr_compress_gzip_Reader_Close",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ngzip \"compress/gzip\"\n)\nfunc probe(){\nvar receiver *gzip.Reader\n_ = receiver.Close()\n}\nfunc main(){}\n"
+    },
+    "api": "*compress/gzip.Reader.Close"
+  },
+  {
+    "id": "api-compress_zlib_NewWriterLevel",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nzlib \"compress/zlib\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 int\n_,_ = zlib.NewWriterLevel(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "compress/zlib.NewWriterLevel"
+  },
+  {
+    "id": "api-text_template_HTMLEscapeString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar arg0 string\n_ = template.HTMLEscapeString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "text/template.HTMLEscapeString"
+  },
+  {
+    "id": "api-fmt_FormatString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 fmt.State\nvar arg1 rune\n_ = fmt.FormatString(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.FormatString"
+  },
+  {
+    "id": "api-ptr_strings_Builder_String",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar receiver *strings.Builder\n_ = receiver.String()\n}\nfunc main(){}\n"
+    },
+    "api": "*strings.Builder.String"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_Grow",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\nvar arg0 int\nreceiver.Grow(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.Grow"
+  },
+  {
+    "id": "api-strconv_AppendQuoteRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 rune\n_ = strconv.AppendQuoteRune(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.AppendQuoteRune"
+  },
+  {
+    "id": "api-math_Asinh",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Asinh(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Asinh"
+  },
+  {
+    "id": "api-math_bits_Div32",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint32\nvar arg1 uint32\nvar arg2 uint32\n_,_ = bits.Div32(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Div32"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Add",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\nvar arg0 *big.Float\nvar arg1 *big.Float\n_ = receiver.Add(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Add"
+  },
+  {
+    "id": "api-errors_Unwrap",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nerrors \"errors\"\n)\nfunc probe(){\nvar arg0 error\n_ = errors.Unwrap(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "errors.Unwrap"
+  },
+  {
+    "id": "api-ptr_io_LimitedReader_Read",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar receiver *io.LimitedReader\nvar arg0 []byte\n_,_ = receiver.Read(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*io.LimitedReader.Read"
+  },
+  {
+    "id": "api-bufio_NewWriter",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\n_ = bufio.NewWriter(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "bufio.NewWriter"
+  },
+  {
+    "id": "api-ptr_sort_Float64Slice_Sort",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar receiver *sort.Float64Slice\nreceiver.Sort()\n}\nfunc main(){}\n"
+    },
+    "api": "*sort.Float64Slice.Sort"
+  },
+  {
+    "id": "api-regexp_MatchString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 string\n_,_ = regexp.MatchString(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "regexp.MatchString"
+  },
+  {
+    "id": "api-unicode_IsGraphic",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsGraphic(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsGraphic"
+  },
+  {
+    "id": "api-unicode_utf8_DecodeRuneInString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = utf8.DecodeRuneInString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.DecodeRuneInString"
+  },
+  {
+    "id": "api-unicode_utf16_EncodeRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf16 \"unicode/utf16\"\n)\nfunc probe(){\nvar arg0 rune\n_,_ = utf16.EncodeRune(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf16.EncodeRune"
+  },
+  {
+    "id": "api-ptr_encoding_json_Decoder_InputOffset",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.Decoder\n_ = receiver.InputOffset()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.Decoder.InputOffset"
+  },
+  {
+    "id": "api-encoding_binary_Encode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 binary.ByteOrder\nvar arg2 any\n_,_ = binary.Encode(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.Encode"
+  },
+  {
+    "id": "api-encoding_hex_DecodedLen",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\n)\nfunc probe(){\nvar arg0 int\n_ = hex.DecodedLen(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/hex.DecodedLen"
+  },
+  {
+    "id": "api-ptr_encoding_base64_Encoding_DecodeString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\n)\nfunc probe(){\nvar receiver *base64.Encoding\nvar arg0 string\n_,_ = receiver.DecodeString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base64.Encoding.DecodeString"
+  },
+  {
+    "id": "api-ptr_encoding_base32_Encoding_DecodeString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\n)\nfunc probe(){\nvar receiver *base32.Encoding\nvar arg0 string\n_,_ = receiver.DecodeString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base32.Encoding.DecodeString"
+  },
+  {
+    "id": "api-ptr_encoding_csv_Reader_FieldPos",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncsv \"encoding/csv\"\n)\nfunc probe(){\nvar receiver *csv.Reader\nvar arg0 int\n_,_ = receiver.FieldPos(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/csv.Reader.FieldPos"
+  },
+  {
+    "id": "api-encoding_ascii85_NewDecoder",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nascii85 \"encoding/ascii85\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\n_ = ascii85.NewDecoder(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/ascii85.NewDecoder"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Decoder_DecodeElement",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Decoder\nvar arg0 any\nvar arg1 *xml.StartElement\n_ = receiver.DecodeElement(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Decoder.DecodeElement"
+  },
+  {
+    "id": "api-crypto_sha512_Sum384",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsha512 \"crypto/sha512\"\n)\nfunc probe(){\nvar arg0 []byte\n_ = sha512.Sum384(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/sha512.Sum384"
+  },
+  {
+    "id": "api-hash_crc32_NewIEEE",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncrc32 \"hash/crc32\"\n)\nfunc probe(){\n\n_ = crc32.NewIEEE()\n}\nfunc main(){}\n"
+    },
+    "api": "hash/crc32.NewIEEE"
+  },
+  {
+    "id": "api-hash_fnv_New64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfnv \"hash/fnv\"\n)\nfunc probe(){\n\n_ = fnv.New64()\n}\nfunc main(){}\n"
+    },
+    "api": "hash/fnv.New64"
+  },
+  {
+    "id": "api-container_heap_Remove",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nheap \"container/heap\"\n)\nfunc probe(){\nvar arg0 heap.Interface\nvar arg1 int\n_ = heap.Remove(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "container/heap.Remove"
+  },
+  {
+    "id": "api-ptr_container_list_List_Init",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\n_ = receiver.Init()\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.Init"
+  },
+  {
+    "id": "api-ptr_container_ring_Ring_Move",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nring \"container/ring\"\n)\nfunc probe(){\nvar receiver *ring.Ring\nvar arg0 int\n_ = receiver.Move(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/ring.Ring.Move"
+  },
+  {
+    "id": "api-ptr_time_Duration_Hours",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar receiver *time.Duration\n_ = receiver.Hours()\n}\nfunc main(){}\n"
+    },
+    "api": "*time.Duration.Hours"
+  },
+  {
+    "id": "api-path_IsAbs",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\npath \"path\"\n)\nfunc probe(){\nvar arg0 string\n_ = path.IsAbs(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "path.IsAbs"
+  },
+  {
+    "id": "api-ptr_net_url_EscapeError_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.EscapeError\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.EscapeError.Error"
+  },
+  {
+    "id": "api-math_rand_Int31",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\n\n_ = rand.Int31()\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.Int31"
+  },
+  {
+    "id": "api-reflect_ChanOf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 reflect.ChanDir\nvar arg1 reflect.Type\n_ = reflect.ChanOf(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.ChanOf"
+  },
+  {
+    "id": "api-ptr_compress_gzip_Reader_Multistream",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ngzip \"compress/gzip\"\n)\nfunc probe(){\nvar receiver *gzip.Reader\nvar arg0 bool\nreceiver.Multistream(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*compress/gzip.Reader.Multistream"
+  },
+  {
+    "id": "api-compress_zlib_NewWriterLevelDict",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nzlib \"compress/zlib\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 int\nvar arg2 []byte\n_,_ = zlib.NewWriterLevelDict(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "compress/zlib.NewWriterLevelDict"
+  },
+  {
+    "id": "api-text_template_HTMLEscaper",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar arg0 any\n_ = template.HTMLEscaper(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "text/template.HTMLEscaper"
+  },
+  {
+    "id": "api-fmt_Fprint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 any\n_,_ = fmt.Fprint(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Fprint"
+  },
+  {
+    "id": "api-ptr_strings_Builder_Write",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar receiver *strings.Builder\nvar arg0 []byte\n_,_ = receiver.Write(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*strings.Builder.Write"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_Len",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\n_ = receiver.Len()\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.Len"
+  },
+  {
+    "id": "api-strconv_AppendQuoteRuneToASCII",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 rune\n_ = strconv.AppendQuoteRuneToASCII(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.AppendQuoteRuneToASCII"
+  },
+  {
+    "id": "api-math_Atan",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Atan(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Atan"
+  },
+  {
+    "id": "api-math_bits_Div64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint64\nvar arg1 uint64\nvar arg2 uint64\n_,_ = bits.Div64(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Div64"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Append",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\nvar arg0 []byte\nvar arg1 byte\nvar arg2 int\n_ = receiver.Append(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Append"
+  },
+  {
+    "id": "api-io_MultiReader",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\n_ = io.MultiReader(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "io.MultiReader"
+  },
+  {
+    "id": "api-bufio_NewWriterSize",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 int\n_ = bufio.NewWriterSize(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "bufio.NewWriterSize"
+  },
+  {
+    "id": "api-ptr_sort_Float64Slice_Swap",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar receiver *sort.Float64Slice\nvar arg0 int\nvar arg1 int\nreceiver.Swap(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*sort.Float64Slice.Swap"
+  },
+  {
+    "id": "api-regexp_MustCompile",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar arg0 string\n_ = regexp.MustCompile(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "regexp.MustCompile"
+  },
+  {
+    "id": "api-unicode_IsLetter",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsLetter(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsLetter"
+  },
+  {
+    "id": "api-unicode_utf8_EncodeRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 rune\n_ = utf8.EncodeRune(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.EncodeRune"
+  },
+  {
+    "id": "api-unicode_utf16_IsSurrogate",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf16 \"unicode/utf16\"\n)\nfunc probe(){\nvar arg0 rune\n_ = utf16.IsSurrogate(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf16.IsSurrogate"
+  },
+  {
+    "id": "api-ptr_encoding_json_Decoder_More",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.Decoder\n_ = receiver.More()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.Decoder.More"
+  },
+  {
+    "id": "api-encoding_binary_PutUvarint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 uint64\n_ = binary.PutUvarint(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.PutUvarint"
+  },
+  {
+    "id": "api-encoding_hex_Dump",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\n)\nfunc probe(){\nvar arg0 []byte\n_ = hex.Dump(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/hex.Dump"
+  },
+  {
+    "id": "api-ptr_encoding_base64_Encoding_DecodedLen",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\n)\nfunc probe(){\nvar receiver *base64.Encoding\nvar arg0 int\n_ = receiver.DecodedLen(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base64.Encoding.DecodedLen"
+  },
+  {
+    "id": "api-ptr_encoding_base32_Encoding_DecodedLen",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\n)\nfunc probe(){\nvar receiver *base32.Encoding\nvar arg0 int\n_ = receiver.DecodedLen(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base32.Encoding.DecodedLen"
+  },
+  {
+    "id": "api-ptr_encoding_csv_Reader_InputOffset",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncsv \"encoding/csv\"\n)\nfunc probe(){\nvar receiver *csv.Reader\n_ = receiver.InputOffset()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/csv.Reader.InputOffset"
+  },
+  {
+    "id": "api-encoding_ascii85_NewEncoder",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nascii85 \"encoding/ascii85\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\n_ = ascii85.NewEncoder(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/ascii85.NewEncoder"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Decoder_InputOffset",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Decoder\n_ = receiver.InputOffset()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Decoder.InputOffset"
+  },
+  {
+    "id": "api-crypto_sha512_Sum512",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsha512 \"crypto/sha512\"\n)\nfunc probe(){\nvar arg0 []byte\n_ = sha512.Sum512(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/sha512.Sum512"
+  },
+  {
+    "id": "api-hash_crc32_Update",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncrc32 \"hash/crc32\"\n)\nfunc probe(){\nvar arg0 uint32\nvar arg1 *crc32.Table\nvar arg2 []byte\n_ = crc32.Update(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "hash/crc32.Update"
+  },
+  {
+    "id": "api-hash_fnv_New64a",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfnv \"hash/fnv\"\n)\nfunc probe(){\n\n_ = fnv.New64a()\n}\nfunc main(){}\n"
+    },
+    "api": "hash/fnv.New64a"
+  },
+  {
+    "id": "api-ptr_container_list_List_InsertAfter",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\nvar arg0 any\nvar arg1 *list.Element\n_ = receiver.InsertAfter(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.InsertAfter"
+  },
+  {
+    "id": "api-ptr_container_ring_Ring_Next",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nring \"container/ring\"\n)\nfunc probe(){\nvar receiver *ring.Ring\n_ = receiver.Next()\n}\nfunc main(){}\n"
+    },
+    "api": "*container/ring.Ring.Next"
+  },
+  {
+    "id": "api-ptr_time_Duration_Microseconds",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar receiver *time.Duration\n_ = receiver.Microseconds()\n}\nfunc main(){}\n"
+    },
+    "api": "*time.Duration.Microseconds"
+  },
+  {
+    "id": "api-path_Join",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\npath \"path\"\n)\nfunc probe(){\nvar arg0 string\n_ = path.Join(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "path.Join"
+  },
+  {
+    "id": "api-ptr_net_url_InvalidHostError_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.InvalidHostError\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.InvalidHostError.Error"
+  },
+  {
+    "id": "api-math_rand_Int31n",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar arg0 int32\n_ = rand.Int31n(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.Int31n"
+  },
+  {
+    "id": "api-reflect_Copy",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 reflect.Value\nvar arg1 reflect.Value\n_ = reflect.Copy(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.Copy"
+  },
+  {
+    "id": "api-ptr_compress_gzip_Reader_Read",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ngzip \"compress/gzip\"\n)\nfunc probe(){\nvar receiver *gzip.Reader\nvar arg0 []byte\n_,_ = receiver.Read(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*compress/gzip.Reader.Read"
+  },
+  {
+    "id": "api-ptr_compress_zlib_Writer_Close",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nzlib \"compress/zlib\"\n)\nfunc probe(){\nvar receiver *zlib.Writer\n_ = receiver.Close()\n}\nfunc main(){}\n"
+    },
+    "api": "*compress/zlib.Writer.Close"
+  },
+  {
+    "id": "api-text_template_IsTrue",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar arg0 any\n_,_ = template.IsTrue(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "text/template.IsTrue"
+  },
+  {
+    "id": "api-fmt_Fprintf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 string\nvar arg2 any\n_,_ = fmt.Fprintf(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Fprintf"
+  },
+  {
+    "id": "api-ptr_strings_Builder_WriteByte",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar receiver *strings.Builder\nvar arg0 byte\n_ = receiver.WriteByte(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*strings.Builder.WriteByte"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_Next",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\nvar arg0 int\n_ = receiver.Next(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.Next"
+  },
+  {
+    "id": "api-strconv_AppendQuoteRuneToGraphic",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 rune\n_ = strconv.AppendQuoteRuneToGraphic(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.AppendQuoteRuneToGraphic"
+  },
+  {
+    "id": "api-math_Atan2",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\nvar arg1 float64\n_ = math.Atan2(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Atan2"
+  },
+  {
+    "id": "api-math_bits_LeadingZeros",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint\n_ = bits.LeadingZeros(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.LeadingZeros"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Cmp",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\nvar arg0 *big.Float\n_ = receiver.Cmp(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Cmp"
+  },
+  {
+    "id": "api-io_MultiWriter",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\n_ = io.MultiWriter(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "io.MultiWriter"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_Available",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\n_ = receiver.Available()\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.Available"
+  },
+  {
+    "id": "api-sort_Float64s",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar arg0 []float64\nsort.Float64s(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "sort.Float64s"
+  },
+  {
+    "id": "api-regexp_MustCompilePOSIX",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar arg0 string\n_ = regexp.MustCompilePOSIX(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "regexp.MustCompilePOSIX"
+  },
+  {
+    "id": "api-unicode_IsLower",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsLower(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsLower"
+  },
+  {
+    "id": "api-unicode_utf8_FullRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 []byte\n_ = utf8.FullRune(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.FullRune"
+  },
+  {
+    "id": "api-unicode_utf16_RuneLen",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf16 \"unicode/utf16\"\n)\nfunc probe(){\nvar arg0 rune\n_ = utf16.RuneLen(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf16.RuneLen"
+  },
+  {
+    "id": "api-ptr_encoding_json_Decoder_Token",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.Decoder\n_,_ = receiver.Token()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.Decoder.Token"
+  },
+  {
+    "id": "api-encoding_binary_PutVarint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 int64\n_ = binary.PutVarint(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.PutVarint"
+  },
+  {
+    "id": "api-encoding_hex_Dumper",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\n_ = hex.Dumper(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/hex.Dumper"
+  },
+  {
+    "id": "api-ptr_encoding_base64_Encoding_Encode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\n)\nfunc probe(){\nvar receiver *base64.Encoding\nvar arg0 []byte\nvar arg1 []byte\nreceiver.Encode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base64.Encoding.Encode"
+  },
+  {
+    "id": "api-ptr_encoding_base32_Encoding_Encode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\n)\nfunc probe(){\nvar receiver *base32.Encoding\nvar arg0 []byte\nvar arg1 []byte\nreceiver.Encode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base32.Encoding.Encode"
+  },
+  {
+    "id": "api-ptr_encoding_csv_Reader_Read",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncsv \"encoding/csv\"\n)\nfunc probe(){\nvar receiver *csv.Reader\n_,_ = receiver.Read()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/csv.Reader.Read"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Decoder_InputPos",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Decoder\n_,_ = receiver.InputPos()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Decoder.InputPos"
+  },
+  {
+    "id": "api-crypto_sha512_Sum512_224",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsha512 \"crypto/sha512\"\n)\nfunc probe(){\nvar arg0 []byte\n_ = sha512.Sum512_224(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/sha512.Sum512_224"
+  },
+  {
+    "id": "api-ptr_container_list_List_InsertBefore",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\nvar arg0 any\nvar arg1 *list.Element\n_ = receiver.InsertBefore(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.InsertBefore"
+  },
+  {
+    "id": "api-ptr_container_ring_Ring_Prev",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nring \"container/ring\"\n)\nfunc probe(){\nvar receiver *ring.Ring\n_ = receiver.Prev()\n}\nfunc main(){}\n"
+    },
+    "api": "*container/ring.Ring.Prev"
+  },
+  {
+    "id": "api-ptr_time_Duration_Milliseconds",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar receiver *time.Duration\n_ = receiver.Milliseconds()\n}\nfunc main(){}\n"
+    },
+    "api": "*time.Duration.Milliseconds"
+  },
+  {
+    "id": "api-path_Match",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\npath \"path\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 string\n_,_ = path.Match(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "path.Match"
+  },
+  {
+    "id": "api-net_url_JoinPath",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 string\n_,_ = url.JoinPath(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "net/url.JoinPath"
+  },
+  {
+    "id": "api-math_rand_Int63",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\n\n_ = rand.Int63()\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.Int63"
+  },
+  {
+    "id": "api-reflect_DeepEqual",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 any\nvar arg1 any\n_ = reflect.DeepEqual(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.DeepEqual"
+  },
+  {
+    "id": "api-ptr_compress_gzip_Reader_Reset",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ngzip \"compress/gzip\"\nio \"io\"\n)\nfunc probe(){\nvar receiver *gzip.Reader\nvar arg0 io.Reader\n_ = receiver.Reset(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*compress/gzip.Reader.Reset"
+  },
+  {
+    "id": "api-ptr_compress_zlib_Writer_Flush",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nzlib \"compress/zlib\"\n)\nfunc probe(){\nvar receiver *zlib.Writer\n_ = receiver.Flush()\n}\nfunc main(){}\n"
+    },
+    "api": "*compress/zlib.Writer.Flush"
+  },
+  {
+    "id": "api-text_template_JSEscape",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\ntemplate \"text/template\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 []byte\ntemplate.JSEscape(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "text/template.JSEscape"
+  },
+  {
+    "id": "api-fmt_Fprintln",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 any\n_,_ = fmt.Fprintln(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Fprintln"
+  },
+  {
+    "id": "api-ptr_strings_Builder_WriteRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar receiver *strings.Builder\nvar arg0 rune\n_,_ = receiver.WriteRune(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*strings.Builder.WriteRune"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_Read",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\nvar arg0 []byte\n_,_ = receiver.Read(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.Read"
+  },
+  {
+    "id": "api-strconv_AppendQuoteToASCII",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 string\n_ = strconv.AppendQuoteToASCII(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.AppendQuoteToASCII"
+  },
+  {
+    "id": "api-math_Atanh",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Atanh(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Atanh"
+  },
+  {
+    "id": "api-math_bits_LeadingZeros16",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint16\n_ = bits.LeadingZeros16(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.LeadingZeros16"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Copy",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\nvar arg0 *big.Float\n_ = receiver.Copy(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Copy"
+  },
+  {
+    "id": "api-io_NewOffsetWriter",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.WriterAt\nvar arg1 int64\n_ = io.NewOffsetWriter(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "io.NewOffsetWriter"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_AvailableBuffer",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\n_ = receiver.AvailableBuffer()\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.AvailableBuffer"
+  },
+  {
+    "id": "api-sort_Float64sAreSorted",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar arg0 []float64\n_ = sort.Float64sAreSorted(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "sort.Float64sAreSorted"
+  },
+  {
+    "id": "api-regexp_QuoteMeta",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar arg0 string\n_ = regexp.QuoteMeta(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "regexp.QuoteMeta"
+  },
+  {
+    "id": "api-unicode_IsMark",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsMark(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsMark"
+  },
+  {
+    "id": "api-unicode_utf8_FullRuneInString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 string\n_ = utf8.FullRuneInString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.FullRuneInString"
+  },
+  {
+    "id": "api-ptr_encoding_json_Decoder_UseNumber",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.Decoder\nreceiver.UseNumber()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.Decoder.UseNumber"
+  },
+  {
+    "id": "api-encoding_binary_Read",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\nvar arg1 binary.ByteOrder\nvar arg2 any\n_ = binary.Read(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.Read"
+  },
+  {
+    "id": "api-encoding_hex_Encode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 []byte\n_ = hex.Encode(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/hex.Encode"
+  },
+  {
+    "id": "api-ptr_encoding_base64_Encoding_EncodeToString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\n)\nfunc probe(){\nvar receiver *base64.Encoding\nvar arg0 []byte\n_ = receiver.EncodeToString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base64.Encoding.EncodeToString"
+  },
+  {
+    "id": "api-ptr_encoding_base32_Encoding_EncodeToString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\n)\nfunc probe(){\nvar receiver *base32.Encoding\nvar arg0 []byte\n_ = receiver.EncodeToString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base32.Encoding.EncodeToString"
+  },
+  {
+    "id": "api-ptr_encoding_csv_Reader_ReadAll",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncsv \"encoding/csv\"\n)\nfunc probe(){\nvar receiver *csv.Reader\n_,_ = receiver.ReadAll()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/csv.Reader.ReadAll"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Decoder_RawToken",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Decoder\n_,_ = receiver.RawToken()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Decoder.RawToken"
+  },
+  {
+    "id": "api-crypto_sha512_Sum512_256",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsha512 \"crypto/sha512\"\n)\nfunc probe(){\nvar arg0 []byte\n_ = sha512.Sum512_256(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "crypto/sha512.Sum512_256"
+  },
+  {
+    "id": "api-ptr_container_list_List_Len",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\n_ = receiver.Len()\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.Len"
+  },
+  {
+    "id": "api-ptr_container_ring_Ring_Unlink",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nring \"container/ring\"\n)\nfunc probe(){\nvar receiver *ring.Ring\nvar arg0 int\n_ = receiver.Unlink(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/ring.Ring.Unlink"
+  },
+  {
+    "id": "api-ptr_time_Duration_Minutes",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar receiver *time.Duration\n_ = receiver.Minutes()\n}\nfunc main(){}\n"
+    },
+    "api": "*time.Duration.Minutes"
+  },
+  {
+    "id": "api-path_Split",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\npath \"path\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = path.Split(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "path.Split"
+  },
+  {
+    "id": "api-net_url_Parse",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = url.Parse(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "net/url.Parse"
+  },
+  {
+    "id": "api-math_rand_Int63n",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar arg0 int64\n_ = rand.Int63n(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.Int63n"
+  },
+  {
+    "id": "api-reflect_FuncOf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 []reflect.Type\nvar arg1 []reflect.Type\nvar arg2 bool\n_ = reflect.FuncOf(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.FuncOf"
+  },
+  {
+    "id": "api-ptr_compress_gzip_Writer_Close",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ngzip \"compress/gzip\"\n)\nfunc probe(){\nvar receiver *gzip.Writer\n_ = receiver.Close()\n}\nfunc main(){}\n"
+    },
+    "api": "*compress/gzip.Writer.Close"
+  },
+  {
+    "id": "api-ptr_compress_zlib_Writer_Reset",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nzlib \"compress/zlib\"\nio \"io\"\n)\nfunc probe(){\nvar receiver *zlib.Writer\nvar arg0 io.Writer\nreceiver.Reset(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*compress/zlib.Writer.Reset"
+  },
+  {
+    "id": "api-text_template_JSEscapeString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar arg0 string\n_ = template.JSEscapeString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "text/template.JSEscapeString"
+  },
+  {
+    "id": "api-fmt_Fscan",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\nvar arg1 any\n_,_ = fmt.Fscan(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Fscan"
+  },
+  {
+    "id": "api-ptr_strings_Builder_WriteString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar receiver *strings.Builder\nvar arg0 string\n_,_ = receiver.WriteString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*strings.Builder.WriteString"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_ReadByte",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\n_,_ = receiver.ReadByte()\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.ReadByte"
+  },
+  {
+    "id": "api-strconv_AppendQuoteToGraphic",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 string\n_ = strconv.AppendQuoteToGraphic(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.AppendQuoteToGraphic"
+  },
+  {
+    "id": "api-math_Cbrt",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Cbrt(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Cbrt"
+  },
+  {
+    "id": "api-math_bits_LeadingZeros32",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint32\n_ = bits.LeadingZeros32(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.LeadingZeros32"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Float32",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\n_,_ = receiver.Float32()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Float32"
+  },
+  {
+    "id": "api-io_NewSectionReader",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.ReaderAt\nvar arg1 int64\nvar arg2 int64\n_ = io.NewSectionReader(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "io.NewSectionReader"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_Discard",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\nvar arg0 int\n_,_ = receiver.Discard(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.Discard"
+  },
+  {
+    "id": "api-ptr_sort_IntSlice_Len",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar receiver *sort.IntSlice\n_ = receiver.Len()\n}\nfunc main(){}\n"
+    },
+    "api": "*sort.IntSlice.Len"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_Copy",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\n_ = receiver.Copy()\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.Copy"
+  },
+  {
+    "id": "api-unicode_IsNumber",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsNumber(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsNumber"
+  },
+  {
+    "id": "api-unicode_utf8_RuneCount",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 []byte\n_ = utf8.RuneCount(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.RuneCount"
+  },
+  {
+    "id": "api-ptr_encoding_json_Delim_String",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.Delim\n_ = receiver.String()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.Delim.String"
+  },
+  {
+    "id": "api-encoding_binary_ReadUvarint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.ByteReader\n_,_ = binary.ReadUvarint(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.ReadUvarint"
+  },
+  {
+    "id": "api-encoding_hex_EncodeToString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\n)\nfunc probe(){\nvar arg0 []byte\n_ = hex.EncodeToString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/hex.EncodeToString"
+  },
+  {
+    "id": "api-ptr_encoding_base64_Encoding_EncodedLen",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\n)\nfunc probe(){\nvar receiver *base64.Encoding\nvar arg0 int\n_ = receiver.EncodedLen(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base64.Encoding.EncodedLen"
+  },
+  {
+    "id": "api-ptr_encoding_base32_Encoding_EncodedLen",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\n)\nfunc probe(){\nvar receiver *base32.Encoding\nvar arg0 int\n_ = receiver.EncodedLen(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base32.Encoding.EncodedLen"
+  },
+  {
+    "id": "api-ptr_encoding_csv_Writer_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncsv \"encoding/csv\"\n)\nfunc probe(){\nvar receiver *csv.Writer\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/csv.Writer.Error"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Decoder_Skip",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Decoder\n_ = receiver.Skip()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Decoder.Skip"
+  },
+  {
+    "id": "api-ptr_container_list_List_MoveAfter",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\nvar arg0 *list.Element\nvar arg1 *list.Element\nreceiver.MoveAfter(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.MoveAfter"
+  },
+  {
+    "id": "api-ptr_time_Duration_Nanoseconds",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar receiver *time.Duration\n_ = receiver.Nanoseconds()\n}\nfunc main(){}\n"
+    },
+    "api": "*time.Duration.Nanoseconds"
+  },
+  {
+    "id": "api-net_url_ParseQuery",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = url.ParseQuery(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "net/url.ParseQuery"
+  },
+  {
+    "id": "api-math_rand_Intn",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar arg0 int\n_ = rand.Intn(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.Intn"
+  },
+  {
+    "id": "api-reflect_Indirect",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 reflect.Value\n_ = reflect.Indirect(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.Indirect"
+  },
+  {
+    "id": "api-ptr_compress_gzip_Writer_Flush",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ngzip \"compress/gzip\"\n)\nfunc probe(){\nvar receiver *gzip.Writer\n_ = receiver.Flush()\n}\nfunc main(){}\n"
+    },
+    "api": "*compress/gzip.Writer.Flush"
+  },
+  {
+    "id": "api-ptr_compress_zlib_Writer_Write",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nzlib \"compress/zlib\"\n)\nfunc probe(){\nvar receiver *zlib.Writer\nvar arg0 []byte\n_,_ = receiver.Write(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*compress/zlib.Writer.Write"
+  },
+  {
+    "id": "api-text_template_JSEscaper",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar arg0 any\n_ = template.JSEscaper(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "text/template.JSEscaper"
+  },
+  {
+    "id": "api-fmt_Fscanf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\nvar arg1 string\nvar arg2 any\n_,_ = fmt.Fscanf(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Fscanf"
+  },
+  {
+    "id": "api-strings_Clone",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\n_ = strings.Clone(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.Clone"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_ReadBytes",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\nvar arg0 byte\n_,_ = receiver.ReadBytes(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.ReadBytes"
+  },
+  {
+    "id": "api-strconv_AppendUint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 []byte\nvar arg1 uint64\nvar arg2 int\n_ = strconv.AppendUint(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.AppendUint"
+  },
+  {
+    "id": "api-math_Ceil",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Ceil(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Ceil"
+  },
+  {
+    "id": "api-math_bits_LeadingZeros64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint64\n_ = bits.LeadingZeros64(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.LeadingZeros64"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Float64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\n_,_ = receiver.Float64()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Float64"
+  },
+  {
+    "id": "api-io_NopCloser",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\n_ = io.NopCloser(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "io.NopCloser"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_Flush",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\n_ = receiver.Flush()\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.Flush"
+  },
+  {
+    "id": "api-ptr_sort_IntSlice_Less",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar receiver *sort.IntSlice\nvar arg0 int\nvar arg1 int\n_ = receiver.Less(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*sort.IntSlice.Less"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_Expand",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\nvar arg0 []byte\nvar arg1 []byte\nvar arg2 []byte\nvar arg3 []int\n_ = receiver.Expand(arg0,arg1,arg2,arg3)\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.Expand"
+  },
+  {
+    "id": "api-unicode_IsOneOf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 []*unicode.RangeTable\nvar arg1 rune\n_ = unicode.IsOneOf(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsOneOf"
+  },
+  {
+    "id": "api-unicode_utf8_RuneCountInString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 string\n_ = utf8.RuneCountInString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.RuneCountInString"
+  },
+  {
+    "id": "api-ptr_encoding_json_Encoder_Encode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.Encoder\nvar arg0 any\n_ = receiver.Encode(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.Encoder.Encode"
+  },
+  {
+    "id": "api-encoding_binary_ReadVarint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.ByteReader\n_,_ = binary.ReadVarint(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.ReadVarint"
+  },
+  {
+    "id": "api-encoding_hex_EncodedLen",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\n)\nfunc probe(){\nvar arg0 int\n_ = hex.EncodedLen(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/hex.EncodedLen"
+  },
+  {
+    "id": "api-ptr_encoding_base64_Encoding_Strict",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\n)\nfunc probe(){\nvar receiver *base64.Encoding\n_ = receiver.Strict()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base64.Encoding.Strict"
+  },
+  {
+    "id": "api-ptr_encoding_base32_Encoding_WithPadding",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\n)\nfunc probe(){\nvar receiver *base32.Encoding\nvar arg0 rune\n_ = receiver.WithPadding(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base32.Encoding.WithPadding"
+  },
+  {
+    "id": "api-ptr_encoding_csv_Writer_Flush",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncsv \"encoding/csv\"\n)\nfunc probe(){\nvar receiver *csv.Writer\nreceiver.Flush()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/csv.Writer.Flush"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Decoder_Token",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Decoder\n_,_ = receiver.Token()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Decoder.Token"
+  },
+  {
+    "id": "api-ptr_container_list_List_MoveBefore",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\nvar arg0 *list.Element\nvar arg1 *list.Element\nreceiver.MoveBefore(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.MoveBefore"
+  },
+  {
+    "id": "api-ptr_time_Duration_Round",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar receiver *time.Duration\nvar arg0 time.Duration\n_ = receiver.Round(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*time.Duration.Round"
+  },
+  {
+    "id": "api-net_url_ParseRequestURI",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = url.ParseRequestURI(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "net/url.ParseRequestURI"
+  },
+  {
+    "id": "api-math_rand_New",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar arg0 rand.Source\n_ = rand.New(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.New"
+  },
+  {
+    "id": "api-ptr_reflect_Kind_String",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar receiver *reflect.Kind\n_ = receiver.String()\n}\nfunc main(){}\n"
+    },
+    "api": "*reflect.Kind.String"
+  },
+  {
+    "id": "api-ptr_compress_gzip_Writer_Reset",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ngzip \"compress/gzip\"\nio \"io\"\n)\nfunc probe(){\nvar receiver *gzip.Writer\nvar arg0 io.Writer\nreceiver.Reset(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*compress/gzip.Writer.Reset"
+  },
+  {
+    "id": "api-text_template_Must",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar arg0 *template.Template\nvar arg1 error\n_ = template.Must(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "text/template.Must"
+  },
+  {
+    "id": "api-fmt_Fscanln",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\nvar arg1 any\n_,_ = fmt.Fscanln(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Fscanln"
+  },
+  {
+    "id": "api-strings_Compare",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 string\n_ = strings.Compare(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.Compare"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_ReadFrom",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\nio \"io\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\nvar arg0 io.Reader\n_,_ = receiver.ReadFrom(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.ReadFrom"
+  },
+  {
+    "id": "api-strconv_Atoi",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = strconv.Atoi(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.Atoi"
+  },
+  {
+    "id": "api-math_Copysign",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\nvar arg1 float64\n_ = math.Copysign(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Copysign"
+  },
+  {
+    "id": "api-math_bits_LeadingZeros8",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint8\n_ = bits.LeadingZeros8(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.LeadingZeros8"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Format",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\nvar arg0 fmt.State\nvar arg1 rune\nreceiver.Format(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Format"
+  },
+  {
+    "id": "api-ptr_io_OffsetWriter_Seek",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar receiver *io.OffsetWriter\nvar arg0 int64\nvar arg1 int\n_,_ = receiver.Seek(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*io.OffsetWriter.Seek"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_Peek",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\nvar arg0 int\n_,_ = receiver.Peek(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.Peek"
+  },
+  {
+    "id": "api-ptr_sort_IntSlice_Search",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar receiver *sort.IntSlice\nvar arg0 int\n_ = receiver.Search(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*sort.IntSlice.Search"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_ExpandString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\nvar arg0 []byte\nvar arg1 string\nvar arg2 string\nvar arg3 []int\n_ = receiver.ExpandString(arg0,arg1,arg2,arg3)\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.ExpandString"
+  },
+  {
+    "id": "api-unicode_IsPrint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsPrint(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsPrint"
+  },
+  {
+    "id": "api-unicode_utf8_RuneLen",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 rune\n_ = utf8.RuneLen(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.RuneLen"
+  },
+  {
+    "id": "api-ptr_encoding_json_Encoder_SetEscapeHTML",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.Encoder\nvar arg0 bool\nreceiver.SetEscapeHTML(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.Encoder.SetEscapeHTML"
+  },
+  {
+    "id": "api-encoding_binary_Size",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\n)\nfunc probe(){\nvar arg0 any\n_ = binary.Size(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.Size"
+  },
+  {
+    "id": "api-ptr_encoding_hex_InvalidByteError_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\n)\nfunc probe(){\nvar receiver *hex.InvalidByteError\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/hex.InvalidByteError.Error"
+  },
+  {
+    "id": "api-ptr_encoding_base64_Encoding_WithPadding",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\n)\nfunc probe(){\nvar receiver *base64.Encoding\nvar arg0 rune\n_ = receiver.WithPadding(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/base64.Encoding.WithPadding"
+  },
+  {
+    "id": "api-encoding_base32_NewDecoder",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 *base32.Encoding\nvar arg1 io.Reader\n_ = base32.NewDecoder(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/base32.NewDecoder"
+  },
+  {
+    "id": "api-ptr_encoding_csv_Writer_Write",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncsv \"encoding/csv\"\n)\nfunc probe(){\nvar receiver *csv.Writer\nvar arg0 []string\n_ = receiver.Write(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/csv.Writer.Write"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Directive_Copy",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Directive\n_ = receiver.Copy()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Directive.Copy"
+  },
+  {
+    "id": "api-ptr_container_list_List_MoveToBack",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\nvar arg0 *list.Element\nreceiver.MoveToBack(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.MoveToBack"
+  },
+  {
+    "id": "api-ptr_time_Duration_Seconds",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar receiver *time.Duration\n_ = receiver.Seconds()\n}\nfunc main(){}\n"
+    },
+    "api": "*time.Duration.Seconds"
+  },
+  {
+    "id": "api-net_url_PathEscape",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar arg0 string\n_ = url.PathEscape(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "net/url.PathEscape"
+  },
+  {
+    "id": "api-math_rand_NewSource",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar arg0 int64\n_ = rand.NewSource(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.NewSource"
+  },
+  {
+    "id": "api-reflect_MakeChan",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 reflect.Type\nvar arg1 int\n_ = reflect.MakeChan(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.MakeChan"
+  },
+  {
+    "id": "api-ptr_compress_gzip_Writer_Write",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ngzip \"compress/gzip\"\n)\nfunc probe(){\nvar receiver *gzip.Writer\nvar arg0 []byte\n_,_ = receiver.Write(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*compress/gzip.Writer.Write"
+  },
+  {
+    "id": "api-text_template_New",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar arg0 string\n_ = template.New(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "text/template.New"
+  },
+  {
+    "id": "api-fmt_Print",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 any\n_,_ = fmt.Print(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Print"
+  },
+  {
+    "id": "api-strings_Contains",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 string\n_ = strings.Contains(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.Contains"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_ReadRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\n_,_,_ = receiver.ReadRune()\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.ReadRune"
+  },
+  {
+    "id": "api-strconv_CanBackquote",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 string\n_ = strconv.CanBackquote(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.CanBackquote"
+  },
+  {
+    "id": "api-math_Cos",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Cos(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Cos"
+  },
+  {
+    "id": "api-math_bits_Len",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint\n_ = bits.Len(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Len"
+  },
+  {
+    "id": "api-ptr_math_big_Float_GobDecode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\nvar arg0 []byte\n_ = receiver.GobDecode(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.GobDecode"
+  },
+  {
+    "id": "api-ptr_io_OffsetWriter_Write",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar receiver *io.OffsetWriter\nvar arg0 []byte\n_,_ = receiver.Write(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*io.OffsetWriter.Write"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_Read",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\nvar arg0 []byte\n_,_ = receiver.Read(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.Read"
+  },
+  {
+    "id": "api-ptr_sort_IntSlice_Sort",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar receiver *sort.IntSlice\nreceiver.Sort()\n}\nfunc main(){}\n"
+    },
+    "api": "*sort.IntSlice.Sort"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_Find",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\nvar arg0 []byte\n_ = receiver.Find(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.Find"
+  },
+  {
+    "id": "api-unicode_IsPunct",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsPunct(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsPunct"
+  },
+  {
+    "id": "api-unicode_utf8_RuneStart",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 byte\n_ = utf8.RuneStart(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.RuneStart"
+  },
+  {
+    "id": "api-ptr_encoding_json_Encoder_SetIndent",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.Encoder\nvar arg0 string\nvar arg1 string\nreceiver.SetIndent(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.Encoder.SetIndent"
+  },
+  {
+    "id": "api-encoding_binary_Uvarint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\n)\nfunc probe(){\nvar arg0 []byte\n_,_ = binary.Uvarint(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.Uvarint"
+  },
+  {
+    "id": "api-encoding_hex_NewDecoder",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\n_ = hex.NewDecoder(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/hex.NewDecoder"
+  },
+  {
+    "id": "api-encoding_base64_NewDecoder",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 *base64.Encoding\nvar arg1 io.Reader\n_ = base64.NewDecoder(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/base64.NewDecoder"
+  },
+  {
+    "id": "api-encoding_base32_NewEncoder",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 *base32.Encoding\nvar arg1 io.Writer\n_ = base32.NewEncoder(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/base32.NewEncoder"
+  },
+  {
+    "id": "api-ptr_encoding_csv_Writer_WriteAll",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ncsv \"encoding/csv\"\n)\nfunc probe(){\nvar receiver *csv.Writer\nvar arg0 [][]string\n_ = receiver.WriteAll(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/csv.Writer.WriteAll"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Encoder_Close",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Encoder\n_ = receiver.Close()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Encoder.Close"
+  },
+  {
+    "id": "api-ptr_container_list_List_MoveToFront",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\nvar arg0 *list.Element\nreceiver.MoveToFront(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.MoveToFront"
+  },
+  {
+    "id": "api-ptr_time_Duration_String",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar receiver *time.Duration\n_ = receiver.String()\n}\nfunc main(){}\n"
+    },
+    "api": "*time.Duration.String"
+  },
+  {
+    "id": "api-net_url_PathUnescape",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = url.PathUnescape(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "net/url.PathUnescape"
+  },
+  {
+    "id": "api-math_rand_NewZipf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar arg0 *rand.Rand\nvar arg1 float64\nvar arg2 float64\nvar arg3 uint64\n_ = rand.NewZipf(arg0,arg1,arg2,arg3)\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.NewZipf"
+  },
+  {
+    "id": "api-reflect_MakeFunc",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 reflect.Type\nvar arg1 func(args []reflect.Value) (results []reflect.Value)\n_ = reflect.MakeFunc(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.MakeFunc"
+  },
+  {
+    "id": "api-text_template_ParseFS",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfs \"io/fs\"\ntemplate \"text/template\"\n)\nfunc probe(){\nvar arg0 fs.FS\nvar arg1 string\n_,_ = template.ParseFS(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "text/template.ParseFS"
+  },
+  {
+    "id": "api-fmt_Printf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 any\n_,_ = fmt.Printf(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Printf"
+  },
+  {
+    "id": "api-strings_ContainsAny",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 string\n_ = strings.ContainsAny(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.ContainsAny"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_ReadString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\nvar arg0 byte\n_,_ = receiver.ReadString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.ReadString"
+  },
+  {
+    "id": "api-strconv_FormatBool",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 bool\n_ = strconv.FormatBool(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.FormatBool"
+  },
+  {
+    "id": "api-math_Cosh",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Cosh(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Cosh"
+  },
+  {
+    "id": "api-math_bits_Len16",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint16\n_ = bits.Len16(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Len16"
+  },
+  {
+    "id": "api-ptr_math_big_Float_GobEncode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\n_,_ = receiver.GobEncode()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.GobEncode"
+  },
+  {
+    "id": "api-ptr_io_OffsetWriter_WriteAt",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar receiver *io.OffsetWriter\nvar arg0 []byte\nvar arg1 int64\n_,_ = receiver.WriteAt(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*io.OffsetWriter.WriteAt"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_ReadByte",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\n_,_ = receiver.ReadByte()\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.ReadByte"
+  },
+  {
+    "id": "api-ptr_sort_IntSlice_Swap",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar receiver *sort.IntSlice\nvar arg0 int\nvar arg1 int\nreceiver.Swap(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*sort.IntSlice.Swap"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_FindAll",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\nvar arg0 []byte\nvar arg1 int\n_ = receiver.FindAll(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.FindAll"
+  },
+  {
+    "id": "api-unicode_IsSpace",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsSpace(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsSpace"
+  },
+  {
+    "id": "api-unicode_utf8_Valid",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 []byte\n_ = utf8.Valid(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.Valid"
+  },
+  {
+    "id": "api-encoding_json_HTMLEscape",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\njson \"encoding/json\"\n)\nfunc probe(){\nvar arg0 *bytes.Buffer\nvar arg1 []byte\njson.HTMLEscape(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/json.HTMLEscape"
+  },
+  {
+    "id": "api-encoding_binary_Varint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\n)\nfunc probe(){\nvar arg0 []byte\n_,_ = binary.Varint(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.Varint"
+  },
+  {
+    "id": "api-encoding_hex_NewEncoder",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nhex \"encoding/hex\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\n_ = hex.NewEncoder(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/hex.NewEncoder"
+  },
+  {
+    "id": "api-encoding_base64_NewEncoder",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 *base64.Encoding\nvar arg1 io.Writer\n_ = base64.NewEncoder(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/base64.NewEncoder"
+  },
+  {
+    "id": "api-encoding_base32_NewEncoding",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase32 \"encoding/base32\"\n)\nfunc probe(){\nvar arg0 string\n_ = base32.NewEncoding(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/base32.NewEncoding"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Encoder_Encode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Encoder\nvar arg0 any\n_ = receiver.Encode(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Encoder.Encode"
+  },
+  {
+    "id": "api-ptr_container_list_List_PushBack",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\nvar arg0 any\n_ = receiver.PushBack(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.PushBack"
+  },
+  {
+    "id": "api-ptr_time_Duration_Truncate",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar receiver *time.Duration\nvar arg0 time.Duration\n_ = receiver.Truncate(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*time.Duration.Truncate"
+  },
+  {
+    "id": "api-net_url_QueryEscape",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar arg0 string\n_ = url.QueryEscape(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "net/url.QueryEscape"
+  },
+  {
+    "id": "api-math_rand_NormFloat64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\n\n_ = rand.NormFloat64()\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.NormFloat64"
+  },
+  {
+    "id": "api-reflect_MakeMap",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 reflect.Type\n_ = reflect.MakeMap(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.MakeMap"
+  },
+  {
+    "id": "api-text_template_ParseFiles",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = template.ParseFiles(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "text/template.ParseFiles"
+  },
+  {
+    "id": "api-fmt_Println",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 any\n_,_ = fmt.Println(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Println"
+  },
+  {
+    "id": "api-strings_ContainsFunc",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 func(rune) bool\n_ = strings.ContainsFunc(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.ContainsFunc"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_Reset",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\nreceiver.Reset()\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.Reset"
+  },
+  {
+    "id": "api-strconv_FormatComplex",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 complex128\nvar arg1 byte\nvar arg2 int\nvar arg3 int\n_ = strconv.FormatComplex(arg0,arg1,arg2,arg3)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.FormatComplex"
+  },
+  {
+    "id": "api-math_Dim",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\nvar arg1 float64\n_ = math.Dim(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Dim"
+  },
+  {
+    "id": "api-math_bits_Len32",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint32\n_ = bits.Len32(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Len32"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Int",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\nvar arg0 *big.Int\n_,_ = receiver.Int(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Int"
+  },
+  {
+    "id": "api-io_Pipe",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\n\n_,_ = io.Pipe()\n}\nfunc main(){}\n"
+    },
+    "api": "io.Pipe"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_ReadBytes",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\nvar arg0 byte\n_,_ = receiver.ReadBytes(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.ReadBytes"
+  },
+  {
+    "id": "api-sort_Ints",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar arg0 []int\nsort.Ints(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "sort.Ints"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_FindAllIndex",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\nvar arg0 []byte\nvar arg1 int\n_ = receiver.FindAllIndex(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.FindAllIndex"
+  },
+  {
+    "id": "api-unicode_IsSymbol",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsSymbol(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsSymbol"
+  },
+  {
+    "id": "api-unicode_utf8_ValidRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 rune\n_ = utf8.ValidRune(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.ValidRune"
+  },
+  {
+    "id": "api-encoding_json_Indent",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\njson \"encoding/json\"\n)\nfunc probe(){\nvar arg0 *bytes.Buffer\nvar arg1 []byte\nvar arg2 string\nvar arg3 string\n_ = json.Indent(arg0,arg1,arg2,arg3)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/json.Indent"
+  },
+  {
+    "id": "api-encoding_binary_Write",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbinary \"encoding/binary\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 binary.ByteOrder\nvar arg2 any\n_ = binary.Write(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/binary.Write"
+  },
+  {
+    "id": "api-encoding_base64_NewEncoding",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbase64 \"encoding/base64\"\n)\nfunc probe(){\nvar arg0 string\n_ = base64.NewEncoding(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/base64.NewEncoding"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Encoder_EncodeElement",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Encoder\nvar arg0 any\nvar arg1 xml.StartElement\n_ = receiver.EncodeElement(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Encoder.EncodeElement"
+  },
+  {
+    "id": "api-ptr_container_list_List_PushBackList",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\nvar arg0 *list.List\nreceiver.PushBackList(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.PushBackList"
+  },
+  {
+    "id": "api-time_FixedZone",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 int\n_ = time.FixedZone(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "time.FixedZone"
+  },
+  {
+    "id": "api-net_url_QueryUnescape",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = url.QueryUnescape(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "net/url.QueryUnescape"
+  },
+  {
+    "id": "api-math_rand_Perm",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar arg0 int\n_ = rand.Perm(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/rand.Perm"
+  },
+  {
+    "id": "api-reflect_MakeMapWithSize",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 reflect.Type\nvar arg1 int\n_ = reflect.MakeMapWithSize(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.MakeMapWithSize"
+  },
+  {
+    "id": "api-text_template_ParseGlob",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = template.ParseGlob(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "text/template.ParseGlob"
+  },
+  {
+    "id": "api-fmt_Scan",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 any\n_,_ = fmt.Scan(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Scan"
+  },
+  {
+    "id": "api-strings_ContainsRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 rune\n_ = strings.ContainsRune(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.ContainsRune"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_String",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\n_ = receiver.String()\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.String"
+  },
+  {
+    "id": "api-strconv_FormatFloat",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 float64\nvar arg1 byte\nvar arg2 int\nvar arg3 int\n_ = strconv.FormatFloat(arg0,arg1,arg2,arg3)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.FormatFloat"
+  },
+  {
+    "id": "api-math_Erf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Erf(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Erf"
+  },
+  {
+    "id": "api-math_bits_Len64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint64\n_ = bits.Len64(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Len64"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Int64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\n_,_ = receiver.Int64()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Int64"
+  },
+  {
+    "id": "api-ptr_io_PipeReader_Close",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar receiver *io.PipeReader\n_ = receiver.Close()\n}\nfunc main(){}\n"
+    },
+    "api": "*io.PipeReader.Close"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_ReadFrom",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\nio \"io\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\nvar arg0 io.Reader\n_,_ = receiver.ReadFrom(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.ReadFrom"
+  },
+  {
+    "id": "api-sort_IntsAreSorted",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar arg0 []int\n_ = sort.IntsAreSorted(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "sort.IntsAreSorted"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_FindAllString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\nvar arg0 string\nvar arg1 int\n_ = receiver.FindAllString(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.FindAllString"
+  },
+  {
+    "id": "api-unicode_IsTitle",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsTitle(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsTitle"
+  },
+  {
+    "id": "api-unicode_utf8_ValidString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nutf8 \"unicode/utf8\"\n)\nfunc probe(){\nvar arg0 string\n_ = utf8.ValidString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode/utf8.ValidString"
+  },
+  {
+    "id": "api-ptr_encoding_json_InvalidUTF8Error_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.InvalidUTF8Error\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.InvalidUTF8Error.Error"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Encoder_EncodeToken",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Encoder\nvar arg0 xml.Token\n_ = receiver.EncodeToken(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Encoder.EncodeToken"
+  },
+  {
+    "id": "api-ptr_container_list_List_PushFront",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\nvar arg0 any\n_ = receiver.PushFront(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.PushFront"
+  },
+  {
+    "id": "api-time_LoadLocation",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar arg0 string\n_,_ = time.LoadLocation(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "time.LoadLocation"
+  },
+  {
+    "id": "api-ptr_net_url_URL_EscapedFragment",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.URL\n_ = receiver.EscapedFragment()\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.URL.EscapedFragment"
+  },
+  {
+    "id": "api-ptr_math_rand_Rand_ExpFloat64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar receiver *rand.Rand\n_ = receiver.ExpFloat64()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/rand.Rand.ExpFloat64"
+  },
+  {
+    "id": "api-reflect_MakeSlice",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 reflect.Type\nvar arg1 int\nvar arg2 int\n_ = reflect.MakeSlice(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.MakeSlice"
+  },
+  {
+    "id": "api-ptr_text_template_Template_AddParseTree",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\nparse \"text/template/parse\"\n)\nfunc probe(){\nvar receiver *template.Template\nvar arg0 string\nvar arg1 *parse.Tree\n_,_ = receiver.AddParseTree(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*text/template.Template.AddParseTree"
+  },
+  {
+    "id": "api-fmt_Scanf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 any\n_,_ = fmt.Scanf(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Scanf"
+  },
+  {
+    "id": "api-strings_Count",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 string\n_ = strings.Count(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.Count"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_Truncate",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\nvar arg0 int\nreceiver.Truncate(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.Truncate"
+  },
+  {
+    "id": "api-strconv_FormatInt",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 int64\nvar arg1 int\n_ = strconv.FormatInt(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.FormatInt"
+  },
+  {
+    "id": "api-math_Erfc",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Erfc(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Erfc"
+  },
+  {
+    "id": "api-math_bits_Len8",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint8\n_ = bits.Len8(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Len8"
+  },
+  {
+    "id": "api-ptr_math_big_Float_IsInf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\n_ = receiver.IsInf()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.IsInf"
+  },
+  {
+    "id": "api-ptr_io_PipeReader_CloseWithError",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar receiver *io.PipeReader\nvar arg0 error\n_ = receiver.CloseWithError(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*io.PipeReader.CloseWithError"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_ReadLine",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\n_,_,_ = receiver.ReadLine()\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.ReadLine"
+  },
+  {
+    "id": "api-sort_IsSorted",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar arg0 sort.Interface\n_ = sort.IsSorted(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "sort.IsSorted"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_FindAllStringIndex",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\nvar arg0 string\nvar arg1 int\n_ = receiver.FindAllStringIndex(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.FindAllStringIndex"
+  },
+  {
+    "id": "api-unicode_IsUpper",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.IsUpper(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.IsUpper"
+  },
+  {
+    "id": "api-ptr_encoding_json_InvalidUnmarshalError_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.InvalidUnmarshalError\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.InvalidUnmarshalError.Error"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Encoder_Flush",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Encoder\n_ = receiver.Flush()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Encoder.Flush"
+  },
+  {
+    "id": "api-ptr_container_list_List_PushFrontList",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\nvar arg0 *list.List\nreceiver.PushFrontList(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.PushFrontList"
+  },
+  {
+    "id": "api-time_LoadLocationFromTZData",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 []byte\n_,_ = time.LoadLocationFromTZData(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "time.LoadLocationFromTZData"
+  },
+  {
+    "id": "api-ptr_net_url_URL_EscapedPath",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.URL\n_ = receiver.EscapedPath()\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.URL.EscapedPath"
+  },
+  {
+    "id": "api-ptr_math_rand_Rand_Float32",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar receiver *rand.Rand\n_ = receiver.Float32()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/rand.Rand.Float32"
+  },
+  {
+    "id": "api-ptr_reflect_MapIter_Key",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar receiver *reflect.MapIter\n_ = receiver.Key()\n}\nfunc main(){}\n"
+    },
+    "api": "*reflect.MapIter.Key"
+  },
+  {
+    "id": "api-ptr_text_template_Template_Clone",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar receiver *template.Template\n_,_ = receiver.Clone()\n}\nfunc main(){}\n"
+    },
+    "api": "*text/template.Template.Clone"
+  },
+  {
+    "id": "api-fmt_Scanln",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 any\n_,_ = fmt.Scanln(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Scanln"
+  },
+  {
+    "id": "api-strings_Cut",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 string\n_,_,_ = strings.Cut(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.Cut"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_UnreadByte",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\n_ = receiver.UnreadByte()\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.UnreadByte"
+  },
+  {
+    "id": "api-strconv_FormatUint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 uint64\nvar arg1 int\n_ = strconv.FormatUint(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.FormatUint"
+  },
+  {
+    "id": "api-math_Erfcinv",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Erfcinv(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Erfcinv"
+  },
+  {
+    "id": "api-math_bits_Mul",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint\nvar arg1 uint\n_,_ = bits.Mul(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Mul"
+  },
+  {
+    "id": "api-ptr_math_big_Float_IsInt",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\n_ = receiver.IsInt()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.IsInt"
+  },
+  {
+    "id": "api-ptr_io_PipeReader_Read",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar receiver *io.PipeReader\nvar arg0 []byte\n_,_ = receiver.Read(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*io.PipeReader.Read"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_ReadRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\n_,_,_ = receiver.ReadRune()\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.ReadRune"
+  },
+  {
+    "id": "api-sort_Reverse",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar arg0 sort.Interface\n_ = sort.Reverse(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "sort.Reverse"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_FindAllStringSubmatch",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\nvar arg0 string\nvar arg1 int\n_ = receiver.FindAllStringSubmatch(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.FindAllStringSubmatch"
+  },
+  {
+    "id": "api-unicode_SimpleFold",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 rune\n_ = unicode.SimpleFold(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.SimpleFold"
+  },
+  {
+    "id": "api-encoding_json_Marshal",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar arg0 any\n_,_ = json.Marshal(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/json.Marshal"
+  },
+  {
+    "id": "api-ptr_encoding_xml_Encoder_Indent",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar receiver *xml.Encoder\nvar arg0 string\nvar arg1 string\nreceiver.Indent(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/xml.Encoder.Indent"
+  },
+  {
+    "id": "api-ptr_container_list_List_Remove",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\nvar receiver *list.List\nvar arg0 *list.Element\n_ = receiver.Remove(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*container/list.List.Remove"
+  },
+  {
+    "id": "api-ptr_time_Location_String",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar receiver *time.Location\n_ = receiver.String()\n}\nfunc main(){}\n"
+    },
+    "api": "*time.Location.String"
+  },
+  {
+    "id": "api-ptr_net_url_URL_Hostname",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.URL\n_ = receiver.Hostname()\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.URL.Hostname"
+  },
+  {
+    "id": "api-ptr_math_rand_Rand_Float64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar receiver *rand.Rand\n_ = receiver.Float64()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/rand.Rand.Float64"
+  },
+  {
+    "id": "api-ptr_reflect_MapIter_Next",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar receiver *reflect.MapIter\n_ = receiver.Next()\n}\nfunc main(){}\n"
+    },
+    "api": "*reflect.MapIter.Next"
+  },
+  {
+    "id": "api-ptr_text_template_Template_Copy",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar receiver *template.Template\n_ = receiver.Copy()\n}\nfunc main(){}\n"
+    },
+    "api": "*text/template.Template.Copy"
+  },
+  {
+    "id": "api-fmt_Sprint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 any\n_ = fmt.Sprint(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Sprint"
+  },
+  {
+    "id": "api-strings_CutPrefix",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 string\n_,_ = strings.CutPrefix(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.CutPrefix"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_UnreadRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\n_ = receiver.UnreadRune()\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.UnreadRune"
+  },
+  {
+    "id": "api-strconv_IsGraphic",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 rune\n_ = strconv.IsGraphic(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.IsGraphic"
+  },
+  {
+    "id": "api-math_Erfinv",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Erfinv(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Erfinv"
+  },
+  {
+    "id": "api-math_bits_Mul32",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint32\nvar arg1 uint32\n_,_ = bits.Mul32(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Mul32"
+  },
+  {
+    "id": "api-ptr_math_big_Float_MantExp",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\nvar arg0 *big.Float\n_ = receiver.MantExp(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.MantExp"
+  },
+  {
+    "id": "api-ptr_io_PipeWriter_Close",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar receiver *io.PipeWriter\n_ = receiver.Close()\n}\nfunc main(){}\n"
+    },
+    "api": "*io.PipeWriter.Close"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_ReadSlice",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\nvar arg0 byte\n_,_ = receiver.ReadSlice(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.ReadSlice"
+  },
+  {
+    "id": "api-sort_Search",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar arg0 int\nvar arg1 func(int) bool\n_ = sort.Search(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "sort.Search"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_FindAllStringSubmatchIndex",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\nvar arg0 string\nvar arg1 int\n_ = receiver.FindAllStringSubmatchIndex(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.FindAllStringSubmatchIndex"
+  },
+  {
+    "id": "api-ptr_unicode_SpecialCase_ToLower",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar receiver *unicode.SpecialCase\nvar arg0 rune\n_ = receiver.ToLower(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*unicode.SpecialCase.ToLower"
+  },
+  {
+    "id": "api-encoding_json_MarshalIndent",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar arg0 any\nvar arg1 string\nvar arg2 string\n_,_ = json.MarshalIndent(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/json.MarshalIndent"
+  },
+  {
+    "id": "api-encoding_xml_Escape",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 []byte\nxml.Escape(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/xml.Escape"
+  },
+  {
+    "id": "api-container_list_New",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nlist \"container/list\"\n)\nfunc probe(){\n\n_ = list.New()\n}\nfunc main(){}\n"
+    },
+    "api": "container/list.New"
+  },
+  {
+    "id": "api-ptr_time_Month_String",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar receiver *time.Month\n_ = receiver.String()\n}\nfunc main(){}\n"
+    },
+    "api": "*time.Month.String"
+  },
+  {
+    "id": "api-ptr_net_url_URL_IsAbs",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.URL\n_ = receiver.IsAbs()\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.URL.IsAbs"
+  },
+  {
+    "id": "api-ptr_math_rand_Rand_Int",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar receiver *rand.Rand\n_ = receiver.Int()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/rand.Rand.Int"
+  },
+  {
+    "id": "api-ptr_reflect_MapIter_Reset",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar receiver *reflect.MapIter\nvar arg0 reflect.Value\nreceiver.Reset(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*reflect.MapIter.Reset"
+  },
+  {
+    "id": "api-ptr_text_template_Template_DefinedTemplates",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar receiver *template.Template\n_ = receiver.DefinedTemplates()\n}\nfunc main(){}\n"
+    },
+    "api": "*text/template.Template.DefinedTemplates"
+  },
+  {
+    "id": "api-fmt_Sprintf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 any\n_ = fmt.Sprintf(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Sprintf"
+  },
+  {
+    "id": "api-strings_CutSuffix",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 string\n_,_ = strings.CutSuffix(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.CutSuffix"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_Write",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\nvar arg0 []byte\n_,_ = receiver.Write(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.Write"
+  },
+  {
+    "id": "api-strconv_IsPrint",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 rune\n_ = strconv.IsPrint(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.IsPrint"
+  },
+  {
+    "id": "api-math_Exp",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Exp(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Exp"
+  },
+  {
+    "id": "api-math_bits_Mul64",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint64\nvar arg1 uint64\n_,_ = bits.Mul64(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.Mul64"
+  },
+  {
+    "id": "api-ptr_math_big_Float_MarshalText",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\n_,_ = receiver.MarshalText()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.MarshalText"
+  },
+  {
+    "id": "api-ptr_io_PipeWriter_CloseWithError",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar receiver *io.PipeWriter\nvar arg0 error\n_ = receiver.CloseWithError(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*io.PipeWriter.CloseWithError"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_ReadString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\nvar arg0 byte\n_,_ = receiver.ReadString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.ReadString"
+  },
+  {
+    "id": "api-sort_SearchFloat64s",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar arg0 []float64\nvar arg1 float64\n_ = sort.SearchFloat64s(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "sort.SearchFloat64s"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_FindAllSubmatch",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\nvar arg0 []byte\nvar arg1 int\n_ = receiver.FindAllSubmatch(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.FindAllSubmatch"
+  },
+  {
+    "id": "api-ptr_unicode_SpecialCase_ToTitle",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar receiver *unicode.SpecialCase\nvar arg0 rune\n_ = receiver.ToTitle(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*unicode.SpecialCase.ToTitle"
+  },
+  {
+    "id": "api-ptr_encoding_json_MarshalerError_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.MarshalerError\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.MarshalerError.Error"
+  },
+  {
+    "id": "api-encoding_xml_EscapeText",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Writer\nvar arg1 []byte\n_ = xml.EscapeText(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/xml.EscapeText"
+  },
+  {
+    "id": "api-time_NewTicker",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar arg0 time.Duration\n_ = time.NewTicker(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "time.NewTicker"
+  },
+  {
+    "id": "api-ptr_net_url_URL_JoinPath",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.URL\nvar arg0 string\n_ = receiver.JoinPath(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.URL.JoinPath"
+  },
+  {
+    "id": "api-ptr_math_rand_Rand_Int31",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar receiver *rand.Rand\n_ = receiver.Int31()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/rand.Rand.Int31"
+  },
+  {
+    "id": "api-ptr_reflect_MapIter_Value",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar receiver *reflect.MapIter\n_ = receiver.Value()\n}\nfunc main(){}\n"
+    },
+    "api": "*reflect.MapIter.Value"
+  },
+  {
+    "id": "api-ptr_text_template_Template_Delims",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\n)\nfunc probe(){\nvar receiver *template.Template\nvar arg0 string\nvar arg1 string\n_ = receiver.Delims(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*text/template.Template.Delims"
+  },
+  {
+    "id": "api-fmt_Sprintln",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 any\n_ = fmt.Sprintln(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Sprintln"
+  },
+  {
+    "id": "api-strings_EqualFold",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 string\n_ = strings.EqualFold(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.EqualFold"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_WriteByte",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\nvar arg0 byte\n_ = receiver.WriteByte(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.WriteByte"
+  },
+  {
+    "id": "api-strconv_Itoa",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar arg0 int\n_ = strconv.Itoa(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "strconv.Itoa"
+  },
+  {
+    "id": "api-math_Exp2",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Exp2(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Exp2"
+  },
+  {
+    "id": "api-math_bits_OnesCount",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint\n_ = bits.OnesCount(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.OnesCount"
+  },
+  {
+    "id": "api-ptr_math_big_Float_MinPrec",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\n_ = receiver.MinPrec()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.MinPrec"
+  },
+  {
+    "id": "api-ptr_io_PipeWriter_Write",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar receiver *io.PipeWriter\nvar arg0 []byte\n_,_ = receiver.Write(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*io.PipeWriter.Write"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_UnreadByte",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\n_ = receiver.UnreadByte()\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.UnreadByte"
+  },
+  {
+    "id": "api-sort_SearchInts",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar arg0 []int\nvar arg1 int\n_ = sort.SearchInts(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "sort.SearchInts"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_FindAllSubmatchIndex",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\nvar arg0 []byte\nvar arg1 int\n_ = receiver.FindAllSubmatchIndex(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.FindAllSubmatchIndex"
+  },
+  {
+    "id": "api-ptr_unicode_SpecialCase_ToUpper",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar receiver *unicode.SpecialCase\nvar arg0 rune\n_ = receiver.ToUpper(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*unicode.SpecialCase.ToUpper"
+  },
+  {
+    "id": "api-ptr_encoding_json_MarshalerError_Unwrap",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\n)\nfunc probe(){\nvar receiver *json.MarshalerError\n_ = receiver.Unwrap()\n}\nfunc main(){}\n"
+    },
+    "api": "*encoding/json.MarshalerError.Unwrap"
+  },
+  {
+    "id": "api-encoding_xml_Marshal",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar arg0 any\n_,_ = xml.Marshal(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/xml.Marshal"
+  },
+  {
+    "id": "api-time_NewTimer",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\nvar arg0 time.Duration\n_ = time.NewTimer(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "time.NewTimer"
+  },
+  {
+    "id": "api-ptr_net_url_URL_MarshalBinary",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.URL\n_,_ = receiver.MarshalBinary()\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.URL.MarshalBinary"
+  },
+  {
+    "id": "api-ptr_math_rand_Rand_Int31n",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar receiver *rand.Rand\nvar arg0 int32\n_ = receiver.Int31n(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*math/rand.Rand.Int31n"
+  },
+  {
+    "id": "api-reflect_MapOf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar arg0 reflect.Type\nvar arg1 reflect.Type\n_ = reflect.MapOf(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "reflect.MapOf"
+  },
+  {
+    "id": "api-ptr_text_template_Template_ErrorContext",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntemplate \"text/template\"\nparse \"text/template/parse\"\n)\nfunc probe(){\nvar receiver *template.Template\nvar arg0 parse.Node\n_,_ = receiver.ErrorContext(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*text/template.Template.ErrorContext"
+  },
+  {
+    "id": "api-fmt_Sscan",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 any\n_,_ = fmt.Sscan(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Sscan"
+  },
+  {
+    "id": "api-strings_Fields",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\n_ = strings.Fields(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.Fields"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_WriteRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\nvar arg0 rune\n_,_ = receiver.WriteRune(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.WriteRune"
+  },
+  {
+    "id": "api-ptr_strconv_NumError_Error",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar receiver *strconv.NumError\n_ = receiver.Error()\n}\nfunc main(){}\n"
+    },
+    "api": "*strconv.NumError.Error"
+  },
+  {
+    "id": "api-math_Expm1",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\n_ = math.Expm1(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math.Expm1"
+  },
+  {
+    "id": "api-math_bits_OnesCount16",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint16\n_ = bits.OnesCount16(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.OnesCount16"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Mode",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\n_ = receiver.Mode()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Mode"
+  },
+  {
+    "id": "api-io_ReadAll",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\n_,_ = io.ReadAll(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "io.ReadAll"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_UnreadRune",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\n_ = receiver.UnreadRune()\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.UnreadRune"
+  },
+  {
+    "id": "api-sort_SearchStrings",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar arg0 []string\nvar arg1 string\n_ = sort.SearchStrings(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "sort.SearchStrings"
+  },
+  {
+    "id": "api-ptr_regexp_Regexp_FindIndex",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nregexp \"regexp\"\n)\nfunc probe(){\nvar receiver *regexp.Regexp\nvar arg0 []byte\n_ = receiver.FindIndex(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*regexp.Regexp.FindIndex"
+  },
+  {
+    "id": "api-unicode_To",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nunicode \"unicode\"\n)\nfunc probe(){\nvar arg0 int\nvar arg1 rune\n_ = unicode.To(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "unicode.To"
+  },
+  {
+    "id": "api-encoding_json_NewDecoder",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\njson \"encoding/json\"\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\n_ = json.NewDecoder(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/json.NewDecoder"
+  },
+  {
+    "id": "api-encoding_xml_MarshalIndent",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nxml \"encoding/xml\"\n)\nfunc probe(){\nvar arg0 any\nvar arg1 string\nvar arg2 string\n_,_ = xml.MarshalIndent(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "encoding/xml.MarshalIndent"
+  },
+  {
+    "id": "api-time_Now",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\ntime \"time\"\n)\nfunc probe(){\n\n_ = time.Now()\n}\nfunc main(){}\n"
+    },
+    "api": "time.Now"
+  },
+  {
+    "id": "api-ptr_net_url_URL_Parse",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nurl \"net/url\"\n)\nfunc probe(){\nvar receiver *url.URL\nvar arg0 string\n_,_ = receiver.Parse(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*net/url.URL.Parse"
+  },
+  {
+    "id": "api-ptr_math_rand_Rand_Int63",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nrand \"math/rand\"\n)\nfunc probe(){\nvar receiver *rand.Rand\n_ = receiver.Int63()\n}\nfunc main(){}\n"
+    },
+    "api": "*math/rand.Rand.Int63"
+  },
+  {
+    "id": "api-ptr_reflect_Method_IsExported",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nreflect \"reflect\"\n)\nfunc probe(){\nvar receiver *reflect.Method\n_ = receiver.IsExported()\n}\nfunc main(){}\n"
+    },
+    "api": "*reflect.Method.IsExported"
+  },
+  {
+    "id": "api-ptr_text_template_Template_Execute",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\ntemplate \"text/template\"\n)\nfunc probe(){\nvar receiver *template.Template\nvar arg0 io.Writer\nvar arg1 any\n_ = receiver.Execute(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*text/template.Template.Execute"
+  },
+  {
+    "id": "api-fmt_Sscanf",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nfmt \"fmt\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 string\nvar arg2 any\n_,_ = fmt.Sscanf(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "fmt.Sscanf"
+  },
+  {
+    "id": "api-strings_FieldsFunc",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrings \"strings\"\n)\nfunc probe(){\nvar arg0 string\nvar arg1 func(rune) bool\n_ = strings.FieldsFunc(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "strings.FieldsFunc"
+  },
+  {
+    "id": "api-ptr_bytes_Buffer_WriteString",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbytes \"bytes\"\n)\nfunc probe(){\nvar receiver *bytes.Buffer\nvar arg0 string\n_,_ = receiver.WriteString(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bytes.Buffer.WriteString"
+  },
+  {
+    "id": "api-ptr_strconv_NumError_Unwrap",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nstrconv \"strconv\"\n)\nfunc probe(){\nvar receiver *strconv.NumError\n_ = receiver.Unwrap()\n}\nfunc main(){}\n"
+    },
+    "api": "*strconv.NumError.Unwrap"
+  },
+  {
+    "id": "api-math_FMA",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nmath \"math\"\n)\nfunc probe(){\nvar arg0 float64\nvar arg1 float64\nvar arg2 float64\n_ = math.FMA(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "math.FMA"
+  },
+  {
+    "id": "api-math_bits_OnesCount32",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbits \"math/bits\"\n)\nfunc probe(){\nvar arg0 uint32\n_ = bits.OnesCount32(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "math/bits.OnesCount32"
+  },
+  {
+    "id": "api-ptr_math_big_Float_Mul",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbig \"math/big\"\n)\nfunc probe(){\nvar receiver *big.Float\nvar arg0 *big.Float\nvar arg1 *big.Float\n_ = receiver.Mul(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "*math/big.Float.Mul"
+  },
+  {
+    "id": "api-io_ReadAtLeast",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nio \"io\"\n)\nfunc probe(){\nvar arg0 io.Reader\nvar arg1 []byte\nvar arg2 int\n_,_ = io.ReadAtLeast(arg0,arg1,arg2)\n}\nfunc main(){}\n"
+    },
+    "api": "io.ReadAtLeast"
+  },
+  {
+    "id": "api-ptr_bufio_ReadWriter_Write",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nbufio \"bufio\"\n)\nfunc probe(){\nvar receiver *bufio.ReadWriter\nvar arg0 []byte\n_,_ = receiver.Write(arg0)\n}\nfunc main(){}\n"
+    },
+    "api": "*bufio.ReadWriter.Write"
+  },
+  {
+    "id": "api-sort_Slice",
+    "group": "api_surface",
+    "kind": "api",
+    "files": {
+      "main.go": "package main\nimport (\nsort \"sort\"\n)\nfunc probe(){\nvar arg0 any\nvar arg1 func(i int, j int) bool\nsort.Slice(arg0,arg1)\n}\nfunc main(){}\n"
+    },
+    "api": "sort.Slice"
+  }
+]

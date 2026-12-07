@@ -103,8 +103,8 @@ func TestUnsupported(t *testing.T) {
 		{"network", "import \"net/http\"\nvar _ = http.Get", "IMPORT_REVIEW"},
 		{"bad syntax", "func F( {", "GO_SYNTAX"},
 		{"unknown symbol", "func F(){notDefined()}", "GO_TYPE"},
-		{"generic lib unsupported", "import \"slices\"\nfunc F(a []int){_ = slices.All(a)}", "GENERIC_LIBRARY"},
-		{"partial generic import", "import \"slices\"\nfunc F(a []int){slices.Reverse(a);_ = slices.All(a)}", "GENERIC_IMPORT"},
+		{"generic lib unsupported", "import \"slices\"\nfunc F(a []int){_ = slices.Chunk(a,2)}", "GENERIC_LIBRARY"},
+		{"partial generic import", "import \"slices\"\nfunc F(a []int){slices.Reverse(a);_ = slices.Chunk(a,2)}", "GENERIC_IMPORT"},
 		{"complex", "var X complex128", "UNSUPPORTED_TYPE"},
 		{"build tag", "//go:build linux\n\nfunc F(){}", "GO_DIRECTIVE"},
 	}
