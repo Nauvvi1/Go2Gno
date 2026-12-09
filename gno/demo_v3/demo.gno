@@ -1,9 +1,20 @@
-package demo
+package demo_v3
 
 import (
-    "fmt"
+    "strconv"
     "gno.land/p/g1dq5gpv34he3k2awa4gtyunqw9llgfms5p94gnr/go2gno/compat"
 )
+
+func formatInts(values []int) string {
+    result := "["
+    for i, v := range values {
+        if i > 0 {
+            result += ", "
+        }
+        result += strconv.Itoa(v)
+    }
+    return result + "]"
+}
 
 func Render(path string) string {
     values := []int{10, 20, 30, 40, 50}
@@ -18,12 +29,12 @@ func Render(path string) string {
     result += "- [GitHub](https://github.com/Nauvvi1/Go2Gno)\n\n"
 
     result += "## Live on-chain demonstration\n\n"
-    result += fmt.Sprintf("- Original collection: %v\n", values)
-    result += fmt.Sprintf("- Reversed collection: %v\n", reversed)
-    result += fmt.Sprintf("- Min(42, 17): %d\n", compat.MinInt(42, 17))
-    result += fmt.Sprintf("- Max(42, 17): %d\n", compat.MaxInt(42, 17))
-    result += fmt.Sprintf("- Clamp(150, 0, 100): %d\n", compat.ClampInt(150, 0, 100))
-    result += fmt.Sprintf("- Contains 30: %t\n", compat.ContainsInt(values, 30))
+    result += "- Original collection: " + formatInts(values) + "\n"
+    result += "- Reversed collection: " + formatInts(reversed) + "\n"
+    result += "- Min(42, 17): " + strconv.Itoa(compat.MinInt(42, 17)) + "\n"
+    result += "- Max(42, 17): " + strconv.Itoa(compat.MaxInt(42, 17)) + "\n"
+    result += "- Clamp(150, 0, 100): " + strconv.Itoa(compat.ClampInt(150, 0, 100)) + "\n"
+    result += "- Contains 30: " + strconv.FormatBool(compat.ContainsInt(values, 30)) + "\n"
 
     result += "\n## Migration platform\n\n"
     result += "- Deterministic source transformation\n"

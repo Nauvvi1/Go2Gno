@@ -7,3 +7,5 @@ __pycache__/
 qa-runs/
 *.zip
 *.log
+.vercel
+.env*
